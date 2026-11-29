@@ -2,7 +2,7 @@
 //   /api/ricetta?url=https://sito/ricetta     → la ricetta letta dalla pagina (dati schema.org che quasi tutti i siti di cucina pubblicano)
 //   /api/ricetta?feed=https://sito            → le ultime ricette pubblicate dal sito (RSS/Atom, trovato anche partendo dalla home)
 // Non salva niente: la ricetta la salva l'app, nella tua dispensa.
-export const config = { maxDuration: 20 };
+export const config = { maxDuration: 60 };
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const MAX = 4 * 1024 * 1024;
 
@@ -31,11 +31,11 @@ function safeUrl(raw) {
   return u;
 }
 
-async function get(url, accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8') {
+async function get(url, accept = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', extra = null, ms = 12000) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 12000);
+  const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { headers: { 'user-agent': UA, accept, 'accept-language': 'it-IT,it;q=0.9,en;q=0.7' }, redirect: 'follow', signal: ctl.signal });
+    const r = await fetch(url, { headers: extra || { 'user-agent': UA, accept, 'accept-language': 'it-IT,it;q=0.9,en;q=0.7' }, redirect: 'follow', signal: ctl.signal });
     const buf = await r.arrayBuffer();
     if (buf.byteLength > MAX) throw new Error('Pagina troppo grande.');
     return { status: r.status, url: r.url || url, type: r.headers.get('content-type') || '', buf };
@@ -238,9 +238,45 @@ async function feedHandler(u) {
   return { status: 200, body: { feed: res.url, title: feedTitle(body) || new URL(res.url).hostname.replace(/^www\./, ''), items } };
 }
 
+// Alcuni siti (protezioni tipo Cloudflare) rifiutano i server di Vercel con 403/429/503.
+// Allora si riprova come un browser da computer, poi con un lettore esterno (Jina Reader), poi con la copia di archive.org.
+const DESKTOP = {
+  'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'accept-language': 'en-US,en;q=0.9,it;q=0.8',
+  'sec-ch-ua': '"Chromium";v="131", "Not_A Brand";v="24", "Google Chrome";v="131"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"macOS"',
+  'sec-fetch-dest': 'document',
+  'sec-fetch-mode': 'navigate',
+  'sec-fetch-site': 'none',
+  'sec-fetch-user': '?1',
+  'upgrade-insecure-requests': '1',
+};
+const blockedPage = (res) => res.status === 401 || res.status === 403 || res.status === 429 || res.status === 503 || (res.status < 400 && /<title>\s*(just a moment|attention required|access denied|un momento)/i.test(text(res).slice(0, 4000)));
+async function getPage(href) {
+  let res = await get(href);
+  if (!blockedPage(res)) return res;
+  const first = res.status;
+  const tries = [
+    () => get(href, null, DESKTOP),
+    () => get('https://r.jina.ai/' + href, null, { accept: 'text/html', 'x-return-format': 'html', 'user-agent': DESKTOP['user-agent'] }, 18000),
+    () => get('https://web.archive.org/web/2026id_/' + href, null, { 'user-agent': DESKTOP['user-agent'] }, 15000),
+  ];
+  for (const go of tries) {
+    try {
+      const r = await go();
+      if (r.status < 400 && !blockedPage(r) && r.buf.byteLength > 2000) return { ...r, url: href };
+    } catch {
+      // si passa al prossimo
+    }
+  }
+  return { ...res, status: first };
+}
+
 async function recipeHandler(u, withImage) {
-  const res = await get(u.href);
-  if (res.status >= 400) return { status: 502, body: { error: `Il sito risponde con errore ${res.status}.` } };
+  const res = await getPage(u.href);
+  if (res.status >= 400) return { status: 502, body: { error: res.status === 403 || res.status === 429 || res.status === 503 ? `Il sito blocca la lettura automatica (errore ${res.status}) e anche le strade alternative non hanno funzionato. Riprova più tardi.` : `Il sito risponde con errore ${res.status}.` } };
   const html = text(res);
   const page = new URL(res.url);
   const r = jsonLd(html);
