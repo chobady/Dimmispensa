@@ -205,10 +205,69 @@ const VARIANTS = {
   erbe: ['basilic', 'prezzemol', 'timo', 'rosmarin', 'salvia', 'origano', 'menta', 'mentuccia', 'maggiorana', 'alloro', 'cipollina', 'aneto', 'dragoncello', 'coriandol', 'finocchiett', 'cerfoglio', 'nepitella', 'santoreggia', 'melissa', 'citronella', 'lemongrass', 'shiso'],
   dado: ['birra', 'dolci', 'madre', 'alimentare', 'bicarbonato'],
   riso: ['venere', 'nero', 'rosso', 'basmati', 'jasmine', 'integral', 'selvaggio', 'glutinoso', 'sushi'],
+  panna: ['montare', 'cucina', 'acida', 'vegetal', 'spray', 'soia', 'cocco'],
 };
-const variantsIn = (key, text) => (VARIANTS[key] || []).filter((v) => text.includes(v));
-// per questi, una riga generica ("erbe aromatiche") va bene con qualunque tipo
-const GENERIC_ANY = new Set(['erbe', 'spezie', 'dado']);
+// Ricette straniere: il tipo detto in inglese, tradotto per confrontarlo con i nomi italiani della dispensa
+const EN_VARIANT = [
+  [/\b(heavy whipping cream|heavy cream|whipping cream|double cream|thickened cream)\b/g, 'panna da montare'],
+  [/\b(cooking cream|light cream|single cream)\b/g, 'panna da cucina'],
+  [/\b(sour cream|creme fraiche)\b/g, 'panna acida'],
+  [/\b(brown sugar|cane sugar|demerara)\b/g, 'zucchero di canna'],
+  [/\b(powdered sugar|icing sugar|confectioners sugar|confectioner s sugar)\b/g, 'zucchero a velo'],
+  [/\bcondensed milk\b/g, 'latte condensato'],
+  [/\b(almond) milk\b/g, 'latte di mandorla'],
+  [/\b(oat) milk\b/g, 'latte di avena'],
+  [/\b(soy|soya) milk\b/g, 'latte di soia'],
+  [/\b(rice) milk\b/g, 'latte di riso'],
+  [/\bwhole wheat flour\b/g, 'farina integrale'],
+  [/\bbread flour\b/g, 'farina manitoba'],
+  [/\b(cornstarch|corn starch|cornflour)\b/g, 'amido di mais'],
+  [/\b(cornmeal|polenta)\b/g, 'farina di mais'],
+  [/\brice flour\b/g, 'farina di riso'],
+  [/\balmond flour\b/g, 'farina di mandorle'],
+  [/\bcoconut flour\b/g, 'farina di cocco'],
+  [/\bchickpea flour\b/g, 'farina di ceci'],
+  [/\boat flour\b/g, 'farina di avena'],
+  [/\brye flour\b/g, 'farina di segale'],
+  [/\bbuckwheat flour\b/g, 'farina saraceno'],
+  [/\bsemolina\b/g, 'semola'],
+  [/\bpotato starch\b/g, 'fecola di patate'],
+  [/\bbrown rice\b/g, 'riso integrale'],
+  [/\bwild rice\b/g, 'riso selvaggio'],
+  [/\bblack rice\b/g, 'riso nero'],
+  [/\bsushi rice\b/g, 'riso sushi'],
+  [/\bcinnamon\b/g, 'cannella'],
+  [/\bnutmeg\b/g, 'noce moscata'],
+  [/\bvanilla\b/g, 'vaniglia'],
+  [/\bcumin\b/g, 'cumino'],
+  [/\bturmeric\b/g, 'curcuma'],
+  [/\bcloves?\b(?! of garlic| garlic)/g, 'chiodi di garofano'],
+  [/\bcardamom\b/g, 'cardamomo'],
+  [/\bsmoked paprika\b/g, 'paprika affumicata'],
+  [/\bstar anise\b/g, 'anice stellato'],
+  [/\bsaffron\b/g, 'zafferano'],
+  [/\bbasil\b/g, 'basilico'],
+  [/\bparsley\b/g, 'prezzemolo'],
+  [/\bthyme\b/g, 'timo'],
+  [/\brosemary\b/g, 'rosmarino'],
+  [/\bsage\b/g, 'salvia'],
+  [/\bmint\b/g, 'menta'],
+  [/\bmarjoram\b/g, 'maggiorana'],
+  [/\bbay lea(f|ves)\b/g, 'alloro'],
+  [/\bchives\b/g, 'cipollina'],
+  [/\bdill\b/g, 'aneto'],
+  [/\btarragon\b/g, 'dragoncello'],
+  [/\b(cilantro|coriander)\b/g, 'coriandolo'],
+  [/\bbaking soda\b/g, 'bicarbonato'],
+  [/\bbaking powder\b/g, 'lievito per dolci'],
+  [/\b(active dry yeast|instant yeast|dry yeast|yeast)\b/g, 'lievito di birra'],
+];
+const enVariants = (text) => EN_VARIANT.reduce((t, [re, it]) => t.replace(re, it), text);
+// la panna fresca (liquida) è quella che si monta
+const canonVariant = (key, text) => (key === 'panna' && /\bfresc/.test(text) && !/cucina/.test(text) ? text + ' montare' : text);
+const variantsIn = (key, text) => (VARIANTS[key] || []).filter((v) => canonVariant(key, enVariants(text)).includes(v));
+// per questi, una riga generica ("erbe aromatiche", "panna") va bene con qualunque tipo
+const GENERIC_ANY = new Set(['erbe', 'spezie', 'dado', 'panna']);
 
 // Ingredienti che non sono nel catalogo (anguilla, tahina...): li cerco per nome nella dispensa
 const STOP = new Set('circa pronta pronto cottura fresco fresca freschi fresche grande grandi piccolo piccola piccoli medio media medie tritato tritata tritati grattugiato grattugiata pulito pulita puliti tagliato tagliata foglie foglia rametti rametto spicchi spicchio cucchiai cucchiaio cucchiaini cucchiaino bicchiere bicchieri tazza tazze pizzico pizzichi mazzetto mazzetti qualche alcune alcuni litro litri grammi quanto basta della delle dello degli dalla nella sulla oppure altro altra intero intera interi tipo pezzo pezzi fetta fette scatola barattolo confezione vasetto ciuffo manciata busta'.split(' '));
