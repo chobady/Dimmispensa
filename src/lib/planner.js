@@ -4,7 +4,7 @@
 //   PN = Project Nutrition (Biasci)
 // Dove i due libri danno numeri diversi si usa il valore che li rispetta entrambi;
 // se non esiste, quello più prudente, e lo si dice nella spiegazione.
-import { BY_KEY, PIECE_G, isCasa } from '../catalog.js';
+import { derivedFood, matchFood, DERIVED_KEYS, BY_KEY, PIECE_G, isCasa } from '../catalog.js';
 import { CIQUAL } from '../ciqual-data.js';
 import { itName } from './en2it.js';
 import { daysLeft, todayISO } from './dates.js';
@@ -328,11 +328,18 @@ export function blockedReason(item) {
 const NOT_FOOD = /\b(salsa|salse|sugo|sughi|dado|dadi|brodo|estratto|aroma|aromi|condimento|pate|crema|creme|ragu|pesto|maionese|ketchup|senape|glassa|marinata|insaporitore|polvere|whey|integratore|barrett|snack|chips|biscott|essenza|ossa|ossi|osso|midollo|carcass\w*|odori)\b|pasta d['i ]\s*(acciughe|olive|sesamo|arachidi)|latte di (cocco|mandorl|soia|avena|riso)|bevanda (di|alla|vegetale)/;
 function matchPlanner(item) {
   const name = norm(item.name);
-  if (NOT_FOOD.test(name) || BY_KEY[item.food]?.role === 'cond') return null;
+  // condimenti del catalogo esclusi, salvo quelli che sono anche un cibo del programma (ceci, parmigiano)
+  if (NOT_FOOD.test(name) || (BY_KEY[item.food]?.role === 'cond' && !FOODS.some((f) => f.keys.includes(item.food)))) return null;
+  // parti e derivati ("semi di finocchio" è una spezia, "latte di cocco" non è latte): conta solo il cibo vero
+  const der = derivedFood(item.name);
+  if (der) return BY_KEY[der.key]?.role === 'cond' ? null : FOODS.find((f) => f.keys.includes(der.key)) || null;
   // prima le parole (più precise: "pasta integrale" prima di "pasta"), poi la chiave del catalogo
   let best = null;
   let bestLen = 0;
   for (const f of FOODS) for (const wd of f.words) if (wd.length > bestLen && name.includes(wd)) (best = f), (bestLen = wd.length);
+  // la parola trovata deve essere coerente con il tipo di cibo ("latte di cocco" contiene "latte" ma è latte vegetale)
+  const kind = matchFood(item.name)?.key;
+  if (best && kind && DERIVED_KEYS.has(kind) && !best.keys.includes(kind)) best = null;
   if (best) return best;
   return FOODS.find((f) => f.keys.includes(item.food)) || null;
 }

@@ -2,6 +2,8 @@
 // - Senza configurazione Firebase: i dati restano nel telefono (localStorage).
 // - Con Firebase: login + dispensa condivisa in tempo reale su Firestore.
 import { firebaseConfig } from '../firebase-config.js';
+import { fixedFood } from '../catalog.js';
+import { tableNutr } from './items.js';
 
 export const cloudEnabled = !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
 
@@ -52,6 +54,24 @@ let state = {
 };
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(state));
+// Cibi riconosciuti male in passato ("Semi di finocchio" preso per finocchi): si correggono una volta sola.
+// Solo se il tipo era stato assegnato in automatico (non scelto a mano).
+const repaired = new Set();
+function repairFoods(items, update) {
+  for (const it of items || []) {
+    if (repaired.has(it.id)) continue;
+    repaired.add(it.id);
+    const f = fixedFood(it);
+    if (!f) continue;
+    const patch = { food: f.key, icon: f.icon, cat: f.cat };
+    if (it.nutrSrc === 'tabella') {
+      const n = tableNutr(f.key);
+      Object.assign(patch, n ? { nutr: n } : { nutr: null, nutrSrc: null });
+    }
+    update(it.id, patch);
+  }
+}
+
 const set = (patch) => {
   state = { ...state, ...patch };
   emit();
@@ -88,6 +108,7 @@ const local = {
     const meals = lsGet(LS_MEALS, {});
     oldMealDays(meals).forEach((d) => delete meals[d]);
     set({ phase: 'ready', pantry: { id: 'local', name: 'La mia dispensa', local: true, geminiKey: lsGet(LS_KEY, ''), usdaKey: lsGet(LS_USDA, '') }, items: lsGet(LS_ITEMS, []), meals, shopping: lsGet(LS_SHOP, {}), finished: lsGet(LS_FIN, {}), offers: pruneOffers(lsGet('dm_offers', {})), flyerLinks: lsGet('dm_links', {}), barcodes: lsGet('dm_codes', {}), feeds: lsGet('dm_feeds', {}), recipes: lsGet('dm_recipes', []) });
+    setTimeout(() => repairFoods(state.items, (id, p) => local.updateItem(id, p)), 0);
     window.addEventListener('storage', (e) => {
       if (e.key === LS_ITEMS) set({ items: lsGet(LS_ITEMS, []) });
       if (e.key === LS_MEALS) set({ meals: lsGet(LS_MEALS, {}) });
@@ -329,6 +350,7 @@ const cloud = {
       { includeMetadataChanges: true },
       (snap) => {
         set({ items: snap.docs.map((d) => ({ ...d.data(), id: d.id })), online: !snap.metadata.fromCache });
+        if (!snap.metadata.fromCache) repairFoods(state.items, (id, p) => cloud.updateItem(id, p));
       },
       (e) => console.error(e)
     );

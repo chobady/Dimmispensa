@@ -206,6 +206,7 @@ const ROWS = [
   ['involtini', 'Involtini primavera', 'involtini', 'pronti', 'Z', 180, 'conf', 'involtino primavera|involtini cinesi|involtini vietnamiti'],
   ['salsaasia', 'Salse asiatiche', 'salsaasia', 'dispensa', 'F', 365, 'pz', 'salsa di ostriche|salsa hoisin|hoisin|salsa di fagioli neri|doubanjiang|salsa xo|salsa char siu|olio al peperoncino|chili crisp|lao gan ma|salsa di pesce|nam pla|salsa ponzu|ponzu|salsa tonkatsu|salsa okonomiyaki|salsa sriracha', 'cond'],
   ['oliosesamo', 'Olio di sesamo', 'oliosesamo', 'dispensa', 'D', 365, 'pz', 'olio di sesamo tostato', 'cond'],
+  ['semi', 'Semi oleosi', 'sesamo', 'dispensa', 'D', 365, 'g', 'semi di zucca|semi di girasole|semi di chia|semi di lino|semi di canapa|semi misti|mix di semi|chia|lino', 'cond'],
   ['sesamo', 'Semi di sesamo', 'sesamo', 'dispensa', 'D', 365, 'g', 'sesamo|semi di sesamo|sesamo nero|sesamo tostato|gomasio|furikake|tahina|tahin', 'cond'],
   ['germogli', 'Germogli di soia', 'germogli', 'verdura', 'F', 3, 'g', 'germogli|germogli di fagioli mung|fagioli mung'],
   ['pakchoi', 'Pak choi', 'pakchoi', 'verdura', 'F', 5, 'pz', 'bok choy|pak choy|cavolo cinese|cavolo napa|napa'],
@@ -313,27 +314,106 @@ const stem = (w) => (w.length > 4 ? w.replace(/[aeio]$/, '') : w);
 // Trova il cibo del catalogo che assomiglia di più a un testo libero ("mele golden", "Penne rigate Barilla"...)
 // riga che comincia con "farina" (anche dopo la quantità)
 export const FARINA_HEAD = /^\s*([\d.,/]+\s*(kg|g|gr|grammi|etti?|cucchia\w*|tazz\w*|bicchier\w*|cups?)?\s+)?(di\s+)?(farina|farine|flour)\b/;
-export function matchFood(text) {
-  const t = ' ' + norm(text) + ' ';
-  if (t.trim() === '') return null;
+function baseMatch(t) {
   let best = null;
   let bestScore = 0;
+  let pos = -1;
   for (const f of CATALOG) {
     for (const kw of f.kws) {
       let score = 0;
-      if (t.includes(' ' + kw + ' ')) score = kw.length * 2 + 3;
-      else if (kw.length >= 4 && t.includes(' ' + stem(kw))) score = stem(kw).length * 2;
-      if (score > bestScore) {
-        bestScore = score;
-        best = f;
-      }
+      let at = t.indexOf(' ' + kw + ' ');
+      if (at >= 0) score = kw.length * 2 + 3;
+      else if (kw.length >= 4 && (at = t.indexOf(' ' + stem(kw))) >= 0) score = stem(kw).length * 2;
+      if (score > bestScore) (bestScore = score), (best = f), (pos = at);
     }
   }
+  return { best, pos };
+}
+
+// Parti e derivati: "semi di finocchio" sono una spezia, non finocchi; "succo d'arancia" è succo, non arance.
+// Se la parola che dice COSA è il prodotto viene prima del cibo intero, vince quella.
+const SPICE_SEEDS = 'finocchi\\w*|cumino|anice|coriandolo|carvi|senape|aneto|fieno greco|sedano|papavero|nigella|cardamomo|ajowan|kummel';
+const DERIVED_HEADS = [
+  [new RegExp(` semi( di| del| della| dei)? (${SPICE_SEEDS})\\b`), 'spezie'],
+  [/ semi\b/, 'semi'],
+  [/ (concentrato|doppio concentrato|triplo concentrato|estratto) (di )?pomodor/, 'passata'],
+  [/ (succo|succhi|spremuta|nettare|centrifugato|estratto)\b/, 'succo'],
+  [/ (olio|oli)\b/, 'olio'],
+  [/ aceto\b/, 'aceto'],
+  [/ (marmellata|marmellate|confettura|confetture|composta|gelatina di frutta)\b/, 'marmellata'],
+  [/ (latte|bevanda|drink) (di |d |al |alla |alle |allo |ai )?(cocco|mandorl|soia|riso|avena|nocciol|anacard|farro)/, 'lattevegetale'],
+  [/ (burro|crema|pasta) (di |d |alle |al )?(arachid|nocciol|mandorl|pistacch|anacard)/, 'cremanocciola'],
+  [/ (vellutata|vellutate|minestrone|minestra|zuppa|passato di|crema di (verdur|zucc|funghi|porri|patat|carot|ceci|lenticch|piselli|asparag|broccol|cavol|spinac|pomodor|topinambur))/, 'zuppa'],
+  [/ brodo\b/, 'brodo'],
+  [/ (dado|dadi|granulare)\b/, 'dado'],
+  [/ (aroma|aromi|essenza|scorza|scorze|zeste|buccia|bucce|baccello|baccelli)\b/, 'spezie'],
+  [/ (foglie|foglia) (di )?(alloro|salvia|basilico|menta|lime|curry|rosmarino)/, 'erbe'],
+  [/ (tisana|tisane|infuso|infusi|camomilla)\b/, 'te'],
+  [/ (te|the) (al|alla|allo|ai|agli|alle|di|verde|nero|freddo)\b/, 'te'],
+  [/ chips\b/, 'patatine'],
+  [/ (gelato|gelati|sorbetto)\b/, 'gelato'],
+  [/ (biscotti|biscotto|frollini|wafer)\b/, 'biscotti'],
+  [/ (torta|plumcake|plum cake)\b/, 'torta'],
+  [/ (crostata|crostatine)\b/, 'crostata'],
+  [/ (yogurt|yoghurt)\b/, 'yogurt'],
+  [/ (caramelle|caramella|gommose|chewing gum)\b/, 'caramelle'],
+  [/ (liquore|grappa|amaro|limoncello)\b/, 'liquore'],
+  [/ (sciroppo|bibita)\b/, 'bibita'],
+  [/ (pate|paté|patè)\b/, 'hummus'],
+  [/ (cracker|crackers)\b/, 'cracker'],
+  [/ (grissini|grissino)\b/, 'grissini'],
+  [/ (gallette|galletta)\b/, 'gallette'],
+  [/ (patatine|patatina)\b/, 'patatine'],
+  [/ sale\b/, 'sale'],
+  [/ insalata di (mare|riso|pasta|pollo|farro|polpo|orzo|cereali)\b/, 'insalatapronta'],
+  [/ pasta (?!sfoglia|brise|frolla|fillo|phyllo|di sale|d acciughe|di acciughe|madre|di mandorl|di pistacch)/, 'pasta'],
+];
+// cibi che sono derivati o parti di un altro (per non confonderli con l'intero)
+export const DERIVED_KEYS = new Set('spezie semi passata succo olio aceto marmellata lattevegetale cremanocciola zuppa brodo dado erbe erbesecche te patatine gelato torta crostata caramelle liquore bibita hummus insalatapronta sugo farina salsaasia'.split(' '));
+// verdure ed erbe in polvere o disidratate: spezie
+const DRIED = / (in polvere|polvere|granulat\w*|disidratat\w*|liofilizzat\w*)\b/;
+const DRY_TO_SPICE = new Set(['aglio', 'cipolla', 'zenzero', 'peperoncino', 'sedano', 'carota', 'pomodoro', 'funghi', 'erbe', 'finocchio', 'limone', 'arancia']);
+
+export function matchFood(text) {
+  const t = ' ' + norm(text) + ' ';
+  if (t.trim() === '') return null;
+  let { best, pos } = baseMatch(t);
   // "farina di mandorle" è farina (di un tipo), non mandorle
-  if (FARINA_HEAD.test(t) && BY_KEY.farina) best = BY_KEY.farina;
+  if (FARINA_HEAD.test(t) && BY_KEY.farina) return BY_KEY.farina;
   // "Salsa coreana ai granchi", "Sugo al tonno": è un sugo, non granchio o tonno
-  if (best && /^\s*(salsa|salse|sugo|sughetto|condimento|crema spalmabile)\b/.test(t) && !['pesto', 'sugo', 'maionese', 'ketchup', 'senape', 'soia', 'passata', 'pelati', 'salsaasia'].includes(best.key)) best = BY_KEY.sugo || best;
+  if (best && /^\s*(salsa|salse|sugo|sughetto|condimento|crema spalmabile)\b/.test(t) && !['pesto', 'sugo', 'maionese', 'ketchup', 'senape', 'soia', 'passata', 'pelati', 'salsaasia'].includes(best.key)) return BY_KEY.sugo || best;
+  if (!best) return null;
+  // parte o derivato nominato prima del cibo intero
+  let head = null;
+  for (const [re, key] of DERIVED_HEADS) {
+    const m = re.exec(t);
+    if (m && m.index < pos && (!head || m.index < head.at)) head = { at: m.index, key };
+  }
+  if (head && BY_KEY[head.key] && head.key !== best.key) {
+    // il cibo trovato è già un derivato dello stesso genere (es. "olio di sesamo", "semi di sesamo", "succo" con "succo di frutta")
+    const sameKind = { olio: ['oliosesamo'], semi: ['sesamo'], spezie: ['pepe', 'erbesecche', 'sale'], erbe: ['erbesecche'], pasta: ['spaghetti', 'ravioli', 'gnocchi', 'noodles'], patatine: ['patatinefritte'], cremanocciola: ['sesamo'], te: ['matcha'], bibita: ['succo'], liquore: ['vino', 'birra', 'mirin'] };
+    if (!(sameKind[head.key] || []).includes(best.key)) return BY_KEY[head.key];
+  }
+  if (DRIED.test(t) && DRY_TO_SPICE.has(best.key) && BY_KEY.spezie) return BY_KEY.spezie;
   return best;
+}
+
+// Se il nome indica un derivato o una parte ("semi di finocchio", "latte di cocco") restituisce il cibo giusto, altrimenti null
+export function derivedFood(name) {
+  const t = ' ' + norm(name || '') + ' ';
+  const naive = baseMatch(t).best;
+  const now = matchFood(name || '');
+  return now && naive && now.key !== naive.key ? now : null;
+}
+
+// Cibo da correggere: assegnato in automatico (era quello che avrebbe dato il nome) ma il nome indica un derivato
+export function fixedFood(item) {
+  if (!item || !item.name || !item.food) return null;
+  const t = ' ' + norm(item.name) + ' ';
+  const naive = baseMatch(t).best;
+  if (!naive || naive.key !== item.food) return null;
+  const now = matchFood(item.name);
+  return now && now.key !== item.food ? now : null;
 }
 
 export const roleOf = (item) => {
@@ -590,6 +670,7 @@ const EN_KW = {
   involtini: 'spring rolls|egg rolls',
   salsaasia: 'oyster sauce|hoisin sauce|hoisin|black bean sauce|chili crisp|chili oil|xo sauce|fish sauce|ponzu|tonkatsu sauce',
   oliosesamo: 'sesame oil|toasted sesame oil',
+  semi: 'pumpkin seeds|sunflower seeds|chia seeds|flax seeds|flaxseed|linseed|hemp seeds',
   sesamo: 'sesame seeds|sesame|tahini|furikake',
   germogli: 'bean sprouts|mung bean sprouts|sprouts',
   pakchoi: 'bok choy|pak choi|napa cabbage|chinese cabbage',
