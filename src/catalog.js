@@ -136,7 +136,7 @@ const ROWS = [
   ['latte', 'Latte', 'latte', 'latticini', 'F', 6, 'l', 'latte fresco|latte intero|latte parzialmente scremato|latte uht'],
   ['lattevegetale', 'Latte vegetale', 'lattevegetale', 'latticini', 'D', 180, 'l', 'latte di soia|latte di avena|latte di mandorla|latte di riso|bevanda vegetale'],
   ['yogurt', 'Yogurt', 'yogurt', 'latticini', 'F', 14, 'pz', 'yoghurt|kefir|skyr|yogurt greco'],
-  ['uova', 'Uova', '1f95a', 'latticini', 'F', 21, 'pz', 'uovo', 'prot'],
+  ['uova', 'Uova', '1f95a', 'latticini', 'F', 21, 'pz', 'uovo|uova|tuorlo|tuorli|albume|albumi|rosso d uovo|rossi d uovo', 'prot'],
   ['formaggio', 'Formaggio', '1f9c0', 'latticini', 'F', 21, 'g', 'formaggi|emmental|fontina|asiago|provola|scamorza|pecorino|gorgonzola|brie|sottilette|feta|caciotta|taleggio', 'prot'],
   ['parmigiano', 'Parmigiano', '1f9c0', 'latticini', 'F', 60, 'g', 'grana|grana padano|parmigiano reggiano|grattugiato', 'cond'],
   ['mozzarella', 'Mozzarella', 'mozzarella', 'latticini', 'F', 5, 'pz', 'mozzarelle|burrata|bufala|fiordilatte|bocconcini', 'prot'],
@@ -578,7 +578,7 @@ const EN_KW = {
   latte: 'milk|whole milk|skim milk|2% milk',
   lattevegetale: 'latte di cocco|almond milk|oat milk|soy milk|plant milk|rice milk|coconut milk',
   yogurt: 'yogurt|yoghurt|greek yogurt',
-  uova: 'egg|eggs',
+  uova: 'egg|eggs|egg yolk|egg yolks|egg white|egg whites|yolk|yolks',
   formaggio: 'cheese|cheddar|swiss cheese|gouda|feta|provolone|american cheese|cheese slices|monterey jack',
   parmigiano: 'parmesan|grated cheese|parmesan cheese',
   mozzarella: 'mozzarella|string cheese',
@@ -613,7 +613,7 @@ const EN_KW = {
   sale: 'salt',
   pepe: 'black pepper|pepper',
   zucchero: 'sugar|brown sugar|sweetener',
-  spezie: 'spices|oregano|paprika|curry|turmeric|cinnamon|nutmeg|cumin',
+  spezie: 'spices|oregano|paprika|curry|turmeric|cinnamon|nutmeg|cumin|vanilla|vanilla extract|vanilla bean|cloves|cardamom',
   dado: 'bouillon|stock cube|yeast|baking soda|baking powder',
   brodo: 'broth|stock|chicken broth',
   sugo: 'pasta sauce|capers',
@@ -645,7 +645,7 @@ const EN_KW = {
   birra: 'beer|beers|lager|ale|ipa',
   vino: 'wine|red wine|white wine|rose wine',
   spumante: 'champagne|sparkling wine',
-  liquore: 'liquor|whiskey|vodka|rum|gin|tequila|bourbon',
+  liquore: 'liquor|liqueur|whiskey|whisky|vodka|rum|gin|tequila|bourbon|brandy|cognac|alcohol',
   avanzi: 'leftovers|leftover',
   zuppa: 'soup|chili|stew',
   insalatapronta: 'salad kit|salad bowl',
@@ -699,6 +699,8 @@ for (const k of 'zuppa insalatapronta verduresurgelate'.split(' ')) MACRO_OVERRI
 for (const f of CATALOG) {
   const en = EN_KW[f.key];
   if (en) f.kws.push(...en.split('|').map(norm));
+  // parole inglesi: servono a riconoscere le ricette straniere, non a chiedere un tipo preciso
+  f.en = new Set(en ? en.split('|').map(norm) : []);
   const m = f.key in MACRO_OVERRIDE ? MACRO_OVERRIDE[f.key] : CAT_MACRO[f.cat] || null;
   f.macro = m === 'nessuno' ? null : m;
 }

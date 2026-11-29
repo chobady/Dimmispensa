@@ -247,6 +247,10 @@ function genericKws(food) {
 const FORM = new Set('filetti filetto tranci trancio fette fetta fettine polpa pezzi pezzo cubetti dadini bocconcini cuori di del della dello dei degli delle d grattugiato grattugiata grattugiati fresco fresca freschi fresche secco secca secchi intero intera interi macinato macinata tritato tritata a'.split(' '));
 function isGeneric(food, kw) {
   if (!kw) return true;
+  // ricette in inglese: "egg yolks", "heavy whipping cream", "granulated sugar" vanno bene con le tue uova, panna, zucchero
+  if (food.en?.has(kw) && !food.kws.slice(0, food.kws.length - food.en.size).includes(kw)) return true;
+  // tuorli e albumi si prendono dalle uova
+  if (food.key === 'uova') return true;
   const g = genericKws(food);
   if (g.has(kw)) return true;
   const gs = new Set([...g].map(kstem));
@@ -286,7 +290,9 @@ export function parseIngredient(line, key) {
   const variant = food ? variantsIn(food.key, norm(clean)) : [];
   const kw = food ? kwIn(food, clean) : '';
   // le spezie in generale le hai, ma l'anice o lo zafferano vanno comprati apposta
-  const basic = !!(food && BASICS.has(food.key) && !(food.key === 'spezie' && variant.length));
+  // facoltativi ("optional", "a piacere"): non contano tra i mancanti
+  const optional = /\b(optional|facoltativ\w*|a piacere|se piace|if desired|for (topping|garnish|serving)|per guarnire|per decorare)\b/i.test(clean);
+  const basic = optional || !!(food && BASICS.has(food.key) && !(food.key === 'spezie' && variant.length));
   let generic = !food || isGeneric(food, kw);
   // dado, lievito e bicarbonato stanno nello stesso gruppo ma non si sostituiscono
   if (food && food.key === 'dado' && kw) generic = false;
