@@ -242,6 +242,14 @@ select.input { padding-right: 6px; }
 .card.expired .when, .card.today .when { color: var(--red-d); }
 .card.soon .when { color: var(--ink); }
 .card.gone { animation: faint .5s steps(6) forwards; }
+/* scorri a destra: finito */
+.swipe { position: relative; width: calc(100% - 4px); overflow: hidden; padding: 0 4px 4px 0; margin-bottom: -4px; }
+.swipe > .swipe-bg { right: 4px; bottom: 4px; }
+.swipe > .card { width: 100%; touch-action: pan-y; }
+.swipe > .card.sliding { transition: none; animation: none; }
+.swipe > .card:not(.sliding):not(.gone) { transition: transform .15s steps(3); }
+.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding-left: 16px; background: var(--green, #3a9a4a); color: #fff; font-family: var(--font-title, inherit); font-size: 18px; pointer-events: none; }
+
 .card .loc, .loc { font-family: var(--font-body); font-size: 13px; line-height: 1; padding: 2px 5px 3px; color: var(--ink); display: inline-block; background: var(--paper-2); letter-spacing: .3px; }
 .loc.frigo { background: var(--blue-t); } .loc.freezer { background: #dfe4fb; } .loc.dispensa { background: var(--orange-t); } .loc.spezie { background: #f1e2d6; } .loc.casa { background: #e8e2f7; }
 @keyframes pop { 0% { transform: translateY(4px); opacity: 0; } 100% { transform: none; opacity: 1; } }

@@ -17,7 +17,7 @@ export const byExpiry = (a, b) => {
 // posti piccoli, sotto le schede principali
 
 export default function Pantry() {
-  const { state, warnDays, openItem, go, goneIds } = useApp();
+  const { state, warnDays, openItem, go, goneIds, eatItem } = useApp();
   const [loc, setLoc] = useState('tutto');
   const [q, setQ] = useState('');
   const [macro, setMacro] = useState('tutti');
@@ -123,7 +123,7 @@ export default function Pantry() {
 
           <div className="list">
             {groups.map(({ item: it, n }) => (
-              <ItemCard key={it.id} item={it} count={n} onOpen={openItem} gone={goneIds.has(it.id)} />
+              <ItemCard key={it.id} item={it} count={n} onOpen={openItem} gone={goneIds.has(it.id)} onSwipe={() => eatItem(it)} />
             ))}
           </div>
 

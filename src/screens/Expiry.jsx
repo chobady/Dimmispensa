@@ -11,7 +11,7 @@ const GROUPS = [
 ];
 
 export default function Expiry() {
-  const { state, openItem, go, goneIds, freezeItem } = useApp();
+  const { state, openItem, go, goneIds, freezeItem, eatItem } = useApp();
   const dated = state.items.filter((i) => i.expiry).sort(byExpiry);
   const groups = GROUPS.map((g) => ({ ...g, items: dated.filter((i) => g.test(daysLeft(i.expiry))) })).filter((g) => g.items.length);
   const urgent = dated.filter((i) => daysLeft(i.expiry) <= 1).length;
@@ -41,13 +41,13 @@ export default function Expiry() {
             {g.items.map((it) => (
               canFreeze(it) ? (
                 <div key={it.id} className="freeze-wrap">
-                  <ItemCard item={it} onOpen={openItem} gone={goneIds.has(it.id)} />
+                  <ItemCard item={it} onOpen={openItem} gone={goneIds.has(it.id)} onSwipe={() => eatItem(it)} />
                   <button type="button" className="freeze-btn" onClick={() => freezeItem(it)} aria-label={`Congela ${it.name}: dura altri 2 mesi`}>
                     <Icon id="2744" size={18} /> Congela (+2 mesi)
                   </button>
                 </div>
               ) : (
-                <ItemCard key={it.id} item={it} onOpen={openItem} gone={goneIds.has(it.id)} />
+                <ItemCard key={it.id} item={it} onOpen={openItem} gone={goneIds.has(it.id)} onSwipe={() => eatItem(it)} />
               )
             ))}
           </div>

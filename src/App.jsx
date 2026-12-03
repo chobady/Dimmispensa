@@ -119,6 +119,7 @@ export default function App() {
         setOpenId(item.id);
       },
       openItemById: (id) => setOpenId(id),
+      eatItem: (item) => removeWithUndo(item, `${item.name}: finito!`),
     }),
     [state, warnDays, goneIds]
   );

@@ -89,11 +89,72 @@ export function HpBar({ item }) {
   );
 }
 
-export function ItemCard({ item, onOpen, gone, count = 1 }) {
+// Scorri a destra su un cibo per segnarlo come finito (senza aprirlo)
+function useSwipe(onSwipe) {
+  const [dx, setDx] = useState(0);
+  const st = useRef(null);
+  const moved = useRef(false);
+  if (!onSwipe) return { dx: 0, handlers: {}, moved };
+  const end = (e) => {
+    const s = st.current;
+    st.current = null;
+    if (!s) return;
+    const w = e.currentTarget.offsetWidth || 300;
+    if (s.on && dx > Math.min(140, w * 0.35)) {
+      setDx(w);
+      play('eat');
+      setTimeout(() => onSwipe(), 120);
+    } else setDx(0);
+  };
+  return {
+    dx,
+    moved,
+    handlers: {
+      onPointerDown: (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        st.current = { x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+        moved.current = false;
+      },
+      onPointerMove: (e) => {
+        const s = st.current;
+        if (!s) return;
+        const mx = e.clientX - s.x;
+        const my = e.clientY - s.y;
+        if (!s.on) {
+          if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return (st.current = null); // sta scorrendo la lista
+          if (mx > 12 && mx > Math.abs(my) * 1.5) {
+            s.on = true;
+            moved.current = true;
+            try {
+              e.currentTarget.setPointerCapture(s.id);
+            } catch {
+              // niente
+            }
+          } else return;
+        }
+        setDx(Math.max(0, mx));
+      },
+      onPointerUp: end,
+      onPointerCancel: () => ((st.current = null), setDx(0)),
+    },
+  };
+}
+
+export function ItemCard({ item, onOpen, gone, count = 1, onSwipe }) {
   const { warnDays } = useApp();
   const st = expiryStatus(item.expiry, warnDays);
-  return (
-    <button type="button" className={`win card ${st} ${gone ? 'gone' : ''}`} onClick={() => onOpen(item)}>
+  const sw = useSwipe(gone ? null : onSwipe);
+  const card = (
+    <button
+      type="button"
+      className={`win card ${st} ${gone ? 'gone' : ''} ${sw.dx ? 'sliding' : ''}`}
+      style={sw.dx ? { transform: `translateX(${sw.dx}px)` } : undefined}
+      {...sw.handlers}
+      onClick={() => {
+        if (sw.moved.current) return (sw.moved.current = false);
+        onOpen(item);
+      }}
+    >
       <Icon id={item.icon} size={40} />
       <div className="grow">
         <div className="name">{item.name}</div>
@@ -111,6 +172,15 @@ export function ItemCard({ item, onOpen, gone, count = 1 }) {
         <HpBar item={item} />
       </div>
     </button>
+  );
+  if (!onSwipe) return card;
+  return (
+    <div className="swipe">
+      <div className="swipe-bg" style={{ opacity: Math.min(1, sw.dx / 80) }} aria-hidden="true">
+        <Icon id="1f60b" size={28} /> Finito!
+      </div>
+      {card}
+    </div>
   );
 }
 
