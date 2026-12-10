@@ -1,6 +1,6 @@
 import { packKey } from '../lib/items.js';
 import { useMemo, useState } from 'react';
-import { LOCATIONS, MACROS, isCasa, macroOf, norm } from '../catalog.js';
+import { LOCATIONS, MACROS, SECTIONS, macroOf, norm, sectionOf } from '../catalog.js';
 import { daysLeft, expiryStatus } from '../lib/dates.js';
 import { play } from '../lib/sound.js';
 import { Btn, Icon, ItemCard, Talk, useApp } from '../components/ui.jsx';
@@ -18,32 +18,42 @@ export const byExpiry = (a, b) => {
 
 export default function Pantry() {
   const { state, warnDays, openItem, go, goneIds, eatItem } = useApp();
+  const [sec, setSec] = useState(() => sessionStorage.getItem('dm_sec') || 'cibo');
   const [loc, setLoc] = useState('tutto');
   const [q, setQ] = useState('');
   const [macro, setMacro] = useState('tutti');
   const items = state.items;
+  const section = SECTIONS.find((x) => x.id === sec) || SECTIONS[0];
+  const pickSec = (id) => {
+    play('tap');
+    setSec(id);
+    setLoc('tutto');
+    setMacro('tutti');
+    try {
+      sessionStorage.setItem('dm_sec', id);
+    } catch {
+      // niente
+    }
+  };
 
+  const secOf = useMemo(() => new Map(items.map((i) => [i.id, sectionOf(i)])), [items]);
   const counts = useMemo(() => {
-    const c = {
-      tutto: 0,
-      frigo: 0,
-      freezer: 0,
-      dispensa: 0,
-      spezie: 0,
-      casa: 0,
-    };
+    const c = { cibo: 0, condire: 0, casa: 0, place: { tutto: 0 } };
     items.forEach((i) => {
-      const l = isCasa(i) ? 'casa' : i.loc;
-      c[l] = (c[l] || 0) + 1;
-      if (l !== 'casa') c.tutto++;
+      const s = secOf.get(i.id);
+      c[s]++;
+      if (s === sec) {
+        c.place.tutto++;
+        c.place[i.loc] = (c.place[i.loc] || 0) + 1;
+      }
     });
     return c;
-  }, [items]);
+  }, [items, secOf, sec]);
 
   const shown = useMemo(() => {
     const nq = norm(q);
     return items
-      .filter((i) => (loc === 'casa' ? isCasa(i) : !isCasa(i) && (loc === 'tutto' || i.loc === loc)))
+      .filter((i) => secOf.get(i.id) === sec && (loc === 'tutto' || i.loc === loc))
       .filter((i) => {
         const t = norm(i.name + ' ' + (i.brand || ''));
         return nq
@@ -51,9 +61,9 @@ export default function Pantry() {
           .filter(Boolean)
           .every((w) => t.includes(w));
       })
-      .filter((i) => macro === 'tutti' || macroOf(i) === macro)
+      .filter((i) => sec !== 'cibo' || macro === 'tutti' || macroOf(i) === macro)
       .sort(byExpiry);
-  }, [items, loc, q, macro]);
+  }, [items, secOf, sec, loc, q, macro]);
 
   // confezioni uguali in una carta sola; si apre quella che scade prima (l'elenco è già in ordine di scadenza)
   const groups = useMemo(() => {
@@ -66,8 +76,9 @@ export default function Pantry() {
     return [...m.values()];
   }, [shown]);
 
-  const expired = items.filter((i) => expiryStatus(i.expiry, warnDays) === 'expired').length;
-  const soon = items.filter((i) => ['today', 'soon'].includes(expiryStatus(i.expiry, warnDays))).length;
+  const food = items.filter((i) => secOf.get(i.id) !== 'casa');
+  const expired = food.filter((i) => expiryStatus(i.expiry, warnDays) === 'expired').length;
+  const soon = food.filter((i) => ['today', 'soon'].includes(expiryStatus(i.expiry, warnDays))).length;
   const name = state.user?.name ? ' ' + state.user.name.split(' ')[0] : '';
   let text;
   let mood = 'idle';
@@ -80,7 +91,7 @@ export default function Pantry() {
     text = `Ehi${name}, ${soon === 1 ? 'un cibo sta' : soon + ' cibi stanno'} per scadere: usal${soon === 1 ? 'o' : 'i'} presto!`;
     mood = 'worry';
   } else {
-    text = `Tutto a posto${name}! Hai ${items.length} ${items.length === 1 ? 'cibo' : 'cibi'} e niente in scadenza.`;
+    text = `Tutto a posto${name}! Hai ${counts.cibo} ${counts.cibo === 1 ? 'cibo' : 'cibi'} da mangiare${counts.condire ? ` e ${counts.condire} ${counts.condire === 1 ? 'cosa' : 'cose'} per condire` : ''}, niente in scadenza.`;
     mood = 'happy';
   }
 
@@ -90,27 +101,39 @@ export default function Pantry() {
         <div className="pantry-main">
           <Talk text={text} mood={mood} action={expired > 0 || soon > 0 ? { label: 'Guarda cosa scade', fn: () => go('scadenze') } : null} />
 
+          <div className="seg sections" role="tablist" aria-label="Parte della dispensa">
+            {SECTIONS.map((x) => (
+              <button key={x.id} type="button" role="tab" aria-selected={sec === x.id} className={sec === x.id ? 'on' : ''} onClick={() => pickSec(x.id)}>
+                <Icon id={x.icon} size={20} />
+                <span className="grow">{x.name}</span>
+                <span className="n">{counts[x.id]}</span>
+              </button>
+            ))}
+          </div>
+
           <div className="filters">
-            <div className="hscroll places" role="tablist" aria-label="Dove">
-              {[{ id: 'tutto', name: 'Tutto', icon: '1f3e0' }, ...LOCATIONS].map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={loc === l.id}
-                  className={'chip place ' + (loc === l.id ? 'on' : '')}
-                  onClick={() => {
-                    play('tap');
-                    setLoc(loc === l.id && l.id !== 'tutto' ? 'tutto' : l.id);
-                  }}
-                >
-                  <Icon id={l.icon} size={18} />
-                  {l.id === 'casa' ? 'Casa' : l.name} <span className="n">{counts[l.id] || 0}</span>
-                </button>
-              ))}
-            </div>
-            {items.length > 6 && <input className="input" type="search" placeholder="Cerca un cibo..." aria-label="Cerca un cibo" value={q} onChange={(e) => setQ(e.target.value)} />}
-            {items.length > 0 && loc !== 'casa' && (
+            {section.places.length > 0 && (
+              <div className="hscroll places" role="tablist" aria-label="Dove">
+                {[{ id: 'tutto', name: 'Tutto', icon: section.icon }, ...LOCATIONS.filter((l) => section.places.includes(l.id))].map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={loc === l.id}
+                    className={'chip place ' + (loc === l.id ? 'on' : '')}
+                    onClick={() => {
+                      play('tap');
+                      setLoc(loc === l.id && l.id !== 'tutto' ? 'tutto' : l.id);
+                    }}
+                  >
+                    <Icon id={l.icon} size={18} />
+                    {l.name} <span className="n">{counts.place[l.id] || 0}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {counts[sec] > 6 && <input className="input" type="search" placeholder={sec === 'casa' ? 'Cerca in casa...' : sec === 'condire' ? 'Cerca spezie, salse, oli...' : 'Cerca un cibo...'} aria-label="Cerca" value={q} onChange={(e) => setQ(e.target.value)} />}
+            {sec === 'cibo' && counts.cibo > 0 && (
               <div className="hscroll macro-filter" role="group" aria-label="Macronutriente">
                 {MACROS.map((m) => (
                   <button key={m.id} type="button" className={'chip ' + (macro === m.id ? 'on' : '')} aria-pressed={macro === m.id} onClick={() => setMacro(macro === m.id ? 'tutti' : m.id)}>
@@ -130,7 +153,7 @@ export default function Pantry() {
           {items.length > 0 && shown.length === 0 && (
             <div className="empty">
               <Icon id="1f50d" size={50} />
-              <p>{q ? `Niente che si chiami "${q}" qui.` : `Qui non c'è niente.`}</p>
+              <p>{q ? `Niente che si chiami "${q}" qui.` : sec === 'condire' ? 'Niente spezie, salse o oli qui.' : sec === 'casa' ? 'Nessun prodotto per la casa.' : `Qui non c'è niente.`}</p>
             </div>
           )}
           {items.length === 0 && (

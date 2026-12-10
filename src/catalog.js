@@ -28,6 +28,22 @@ export const LOCATIONS = [
 // le cose di casa (detersivi, carta...) non si mangiano: fuori da pasti, ricette, valori e scadenze
 export const isCasa = (item) => item?.loc === 'casa' || item?.cat === 'casa' || BY_KEY[item?.food]?.cat === 'casa';
 
+// per condire: spezie, erbe, sale, oli, aceti, salse e dadi (si usano a poco a poco, non sono un cibo da mangiare)
+const CONDIMENTI = new Set('olio oliosesamo aceto sale pepe erbesecche spezie erbe dado brodo pesto sugo maionese ketchup senape soia salsaasia miso wasabi mirin dashi gochujang peperoncino odori'.split(' '));
+export const isCondimento = (item) => {
+  if (!item || isCasa(item)) return false;
+  if (item.loc === 'spezie') return true;
+  const k = item.food && item.food !== 'altro' ? item.food : matchFood(item.name || '')?.key;
+  return CONDIMENTI.has(k);
+};
+// le tre parti della dispensa
+export const sectionOf = (item) => (isCasa(item) ? 'casa' : isCondimento(item) ? 'condire' : 'cibo');
+export const SECTIONS = [
+  { id: 'cibo', name: 'Da mangiare', icon: '1f37d', places: ['frigo', 'freezer', 'dispensa'] },
+  { id: 'condire', name: 'Per condire', icon: 'spezie', places: ['frigo', 'dispensa', 'spezie'] },
+  { id: 'casa', name: 'Casa', icon: 'detersivo', places: [] },
+];
+
 export const UNITS = ['pz', 'conf', 'g', 'kg', 'ml', 'l'];
 
 const ROWS = [

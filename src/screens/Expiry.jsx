@@ -1,3 +1,4 @@
+import { isCasa } from '../catalog.js';
 import { canFreeze, daysLeft } from '../lib/dates.js';
 import { Btn, Icon, ItemCard, SectionTitle, Talk, useApp } from '../components/ui.jsx';
 import { byExpiry } from './Pantry.jsx';
@@ -16,7 +17,7 @@ export default function Expiry() {
   const groups = GROUPS.map((g) => ({ ...g, items: dated.filter((i) => g.test(daysLeft(i.expiry))) })).filter((g) => g.items.length);
   const urgent = dated.filter((i) => daysLeft(i.expiry) <= 1).length;
   const later = dated.filter((i) => daysLeft(i.expiry) > 30).length;
-  const none = state.items.length - dated.length;
+  const none = state.items.filter((i) => !i.expiry && !isCasa(i)).length;
 
   let text = 'Nessuna scadenza in vista per il prossimo mese. Rilassati!';
   let mood = 'happy';

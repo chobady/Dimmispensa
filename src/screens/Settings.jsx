@@ -6,6 +6,7 @@ import { fillNutrition } from '../lib/nutrition.js';
 import { CIQUAL } from '../ciqual-data.js';
 import { isCasa } from '../catalog.js';
 import { play, setSound, soundOn } from '../lib/sound.js';
+import { THEMES, getTheme, setTheme } from '../lib/theme.js';
 import { Btn, Icon, SectionTitle, useApp } from '../components/ui.jsx';
 
 export default function Settings() {
@@ -16,6 +17,7 @@ export default function Settings() {
   const [testing, setTesting] = useState(false);
   const [gStatus, setGStatus] = useState(geminiStatus);
   const [sound, setSnd] = useState(soundOn());
+  const [theme, setThm] = useState(getTheme());
   const [pname, setPname] = useState(pantry.name || '');
   const [sureLeave, setSureLeave] = useState(false);
   const [classifying, setClassifying] = useState(false);
@@ -178,6 +180,36 @@ export default function Settings() {
         >
           Suoni: {sound ? 'accesi' : 'spenti'}
         </Btn>
+      </div>
+
+      <SectionTitle icon="2728">Aspetto</SectionTitle>
+      <div className="win stack">
+        <p className="small muted">Cambia i colori dell'app. Icone, frigo e scritte restano gli stessi. La scelta vale su questo telefono.</p>
+        <div className="themes" role="radiogroup" aria-label="Tema">
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={theme === t.id}
+              className={'theme-opt ' + (theme === t.id ? 'on' : '')}
+              onClick={() => {
+                play('tap');
+                setTheme(t.id);
+                setThm(t.id);
+              }}
+            >
+              <span className="theme-prev" style={{ background: t.sw[1], boxShadow: `inset 0 10px 0 ${t.sw[0]}` }} aria-hidden="true">
+                <i style={{ background: t.sw[2] }} />
+                <i style={{ background: t.sw[3] }} />
+              </span>
+              <span className="grow">
+                <b>{t.name}</b>
+                <span className="small muted">{t.desc}</span>
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {cloudEnabled && state.user && (
