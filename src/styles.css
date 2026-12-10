@@ -1026,3 +1026,24 @@ body.no-scroll { overflow: hidden; }
 .notice.warn .notice-dot { background: var(--red); }
 .notice-go { border: 0; background: none; padding: 0; color: var(--link); font-weight: 700; white-space: nowrap; flex: none; }
 .notice-note { font-size: 15px; color: var(--ink-soft); margin: 0 2px 12px; }
+
+/* lettere P C G F: tasselli tinti, lettera piena e centrata */
+.card .sub .macro, .macro { flex: none; }
+[data-style='modern'] .macro { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; padding: 0; margin-right: 6px; border-radius: 6px; box-shadow: none; font-family: var(--font-body); font-size: 11.5px; font-weight: 800; line-height: 1; vertical-align: middle; letter-spacing: 0; }
+[data-style='modern'] .macro.m-proteine { background: #fde6e2; color: #c63c2f; }
+[data-style='modern'] .macro.m-carboidrati { background: #fff1c2; color: #9a6f00; }
+[data-style='modern'] .macro.m-grassi { background: #e2eefb; color: #2b6fb0; }
+[data-style='modern'] .macro.m-fibre { background: #e2f3e5; color: #2a8443; }
+[data-mode='dark'] .macro.m-proteine { background: #3d1f1c; color: #ff8f84; }
+[data-mode='dark'] .macro.m-carboidrati { background: #3a3014; color: #ffd54a; }
+[data-mode='dark'] .macro.m-grassi { background: #172b40; color: #7fb8f0; }
+[data-mode='dark'] .macro.m-fibre { background: #163020; color: #79d494; }
+[data-style='modern'] .macro-seg .macro, [data-style='modern'] .macro-filter .macro { margin-right: 0; }
+
+/* vita rimasta: cinque tacche */
+.life { display: flex; gap: 3px; justify-content: flex-end; margin-top: 2px; }
+.life i { width: 9px; height: 5px; border-radius: 2px; background: var(--paper-2); display: block; }
+.life.ok i.on { background: var(--green); }
+.life.mid i.on { background: #f0b429; }
+.life.low i.on { background: var(--red); }
+[data-mode='dark'] .life i { background: #2c3039; }

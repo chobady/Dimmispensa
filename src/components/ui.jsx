@@ -107,6 +107,17 @@ export function HpBar({ item }) {
   const r = lifeRatio(item, warnDays, BY_KEY[item.food]?.days || 0);
   if (r === null) return null;
   const cls = r > 0.5 ? '' : r > 0.2 ? 'mid' : 'low';
+  if (isModern()) {
+    // cinque tacche, come una batteria: quante ne restano dice quanta vita ha ancora
+    const on = r <= 0 ? 0 : Math.max(1, Math.ceil(r * 5));
+    return (
+      <div className={'life ' + (cls || 'ok')} aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((k) => (
+          <i key={k} className={k < on ? 'on' : ''} />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="hp" aria-hidden="true">
       <span className="lbl">HP</span>
