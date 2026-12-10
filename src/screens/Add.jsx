@@ -299,7 +299,7 @@ function Receipt({ geminiKey, onDrafts }) {
   if (!geminiKey) {
     return (
       <>
-        <Talk text="Per leggere gli scontrini mi serve Gemini, l'aiutante di Google. La chiave è gratis e si mette una volta sola." />
+        <Talk note text="Per leggere gli scontrini mi serve Gemini, l'aiutante di Google. La chiave è gratis e si mette una volta sola." />
         <Btn color="yellow" block icon="1f511" onClick={() => go('opzioni')}>Vai alle Opzioni per aggiungerla</Btn>
       </>
     );

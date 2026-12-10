@@ -41,7 +41,37 @@ export function Mascot({ mood = 'idle', size = 56 }) {
 }
 
 // Fumetto con testo che compare lettera per lettera, come nei giochi
-export function Talk({ text, mood = 'idle', action }) {
+// stile Moderno: niente frigo parlante (resta negli stili pixel)
+export const isModern = () => typeof document !== 'undefined' && document.documentElement.dataset.style === 'modern';
+
+// il logo del Moderno: il pallino rosso
+export function Dot({ size = 18 }) {
+  return <span className="logo-dot" style={{ width: size, height: size }} aria-hidden="true" />;
+}
+
+export function Talk(props) {
+  if (isModern()) return <Notice {...props} />;
+  return <PixelTalk {...props} />;
+}
+
+// Moderno: una riga d'avviso solo se c'è qualcosa da guardare o da fare; altrimenti niente
+function Notice({ text, mood, action, note }) {
+  if (note) return <p className="notice-note">{text}</p>;
+  if (!action && mood !== 'worry') return null;
+  return (
+    <div className={'notice ' + (mood === 'worry' ? 'warn' : '')} role="status">
+      <span className="notice-dot" aria-hidden="true" />
+      <span className="grow">{text}</span>
+      {action && (
+        <button type="button" className="notice-go" onClick={action.fn}>
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PixelTalk({ text, mood = 'idle', action }) {
   const [n, setN] = useState(0);
   const reduce = useRef(typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
@@ -238,7 +268,7 @@ export function Sheet({ title, onClose, children }) {
 export function Loading({ text }) {
   return (
     <div className="loading" role="status">
-      <Mascot mood="happy" />
+      {isModern() ? <Dot size={22} /> : <Mascot mood="happy" />}
       <div className="dots" aria-hidden="true"><span /><span /><span /></div>
       <p className="center">{text}</p>
     </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { actions, friendlyError, localItemsCount } from '../lib/store.js';
 import { play } from '../lib/sound.js';
-import { Btn, Mascot } from '../components/ui.jsx';
+import { Btn, Dot, Mascot, isModern } from '../components/ui.jsx';
 
 export function Login({ error }) {
   const [mode, setMode] = useState('entra');
@@ -43,7 +43,7 @@ export function Login({ error }) {
 
   return (
     <div className="splash">
-      <Mascot mood="happy" size={84} />
+      {isModern() ? <Dot size={56} /> : <Mascot mood="happy" size={84} />}
       <h1 className="big">DIMMI<br />SPENSA</h1>
       <p className="center">Il tuo frigo e la tua dispensa, sempre in tasca.</p>
       <div className="seg" role="tablist">
@@ -97,7 +97,7 @@ export function PantryChoice({ user, error }) {
 
   return (
     <div className="splash">
-      <Mascot mood="idle" size={70} />
+      {isModern() ? <Dot size={48} /> : <Mascot mood="idle" size={70} />}
       <h1 className="title center">Ciao {user?.name}! Quale dispensa usiamo?</h1>
       {msg && <p className="win flat small" role="alert" style={{ background: 'var(--red-t)' }}>{msg}</p>}
 

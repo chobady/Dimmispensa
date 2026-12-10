@@ -1012,3 +1012,17 @@ body.no-scroll { overflow: hidden; }
 [data-mode='dark'] .toast { background: #2e323b; color: var(--ink); }
 [data-mode='dark'] img.px { filter: brightness(.96); }
 [data-style='modern'] .theme-opt.on { box-shadow: 0 0 0 2px var(--ink); }
+
+/* logo del Moderno: pallino rosso con un filo di luce */
+.logo-dot { display: inline-block; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f47a6f 0, #e5483d 45%, #c8352d 100%); flex: none; }
+[data-style='modern'] .topbar .lens { width: 16px; height: 16px; background: radial-gradient(circle at 35% 30%, #f47a6f 0, #e5483d 45%, #c8352d 100%); }
+[data-style='modern'] .loading .logo-dot { animation: dotpulse 1.1s ease-in-out infinite; }
+@keyframes dotpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(.82); } }
+
+/* avvisi al posto del frigo parlante */
+.notice { display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin: 0 var(--px) 14px; border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px var(--line); font-size: 15px; line-height: 1.35; }
+.notice.warn { background: var(--red-t); box-shadow: none; }
+.notice-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); flex: none; }
+.notice.warn .notice-dot { background: var(--red); }
+.notice-go { border: 0; background: none; padding: 0; color: var(--link); font-weight: 700; white-space: nowrap; flex: none; }
+.notice-note { font-size: 15px; color: var(--ink-soft); margin: 0 2px 12px; }
