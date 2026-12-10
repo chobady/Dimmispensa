@@ -1047,3 +1047,9 @@ body.no-scroll { overflow: hidden; }
 .life.mid i.on { background: #f0b429; }
 .life.low i.on { background: var(--red); }
 [data-mode='dark'] .life i { background: #2c3039; }
+
+/* tasto + più piccolo e al centro esatto: 3 parti a sinistra (2 schede) e 3 a destra (3 schede) */
+[data-style='modern'] .nav { grid-template-columns: 1.5fr 1.5fr 60px 1fr 1fr 1fr; }
+[data-style='modern'] .nav .add { margin-top: -12px; }
+[data-style='modern'] .nav .add .a-btn { width: 46px; height: 46px; font-size: 28px; box-shadow: 0 0 0 4px var(--shell), 0 4px 12px rgba(229,72,61,.28); padding: 0 0 3px; }
+[data-style='modern'] .nav .add:active .a-btn, [data-style='modern'] .nav .add.on .a-btn { box-shadow: 0 0 0 4px var(--shell), 0 2px 6px rgba(229,72,61,.25); }
