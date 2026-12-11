@@ -1085,3 +1085,9 @@ body.no-scroll { overflow: hidden; }
   [data-style='modern'] .nav .add { margin: 4px 0 0 21px; height: 56px; border-radius: 50%; }
   [data-mode='dark'] .nav button.on:not(.add) { background: #262a33; }
 }
+
+/* frutta e verdura di stagione (Spesa) */
+.seasonal .season-h { margin: 10px 0 6px; font-size: calc(15px * var(--fs)); font-weight: 700; color: var(--ink-soft); }
+.chip.season.is-listed { opacity: .5; }
+.chip.season.is-home .muted { font-size: .85em; }
+.seasonal .small.muted { margin-top: 8px; }

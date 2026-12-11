@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { BY_KEY, CATEGORIES } from '../catalog.js';
+import { BY_KEY, CATEGORIES, matchFood } from '../catalog.js';
 import { actions, finishedKey } from '../lib/store.js';
 import { makeDraft, newId, qtyLabel } from '../lib/items.js';
 import { parseChunk, splitList } from '../lib/parse.js';
 import { play } from '../lib/sound.js';
 import { Btn, Icon, SectionTitle, Talk, useApp } from '../components/ui.jsx';
+import { MONTHS_IT, seasonalFor } from '../lib/seasonal.js';
 import Flyers, { bestOfferFor, myStoreSlugs } from './Flyers.jsx';
 
 const HAS_QTY = /\d|\b(un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezzo)\b/i;
@@ -236,6 +237,8 @@ export default function Shopping() {
         </div>
       )}
 
+      <Seasonal onAdd={(f) => add([shopItemFrom(f, me)])} inList={inListKeys} inPantry={inPantry} />
+
       {finished.length > 0 && (
         <section>
           <SectionTitle icon="1f504">Finiti di recente</SectionTitle>
@@ -263,5 +266,37 @@ export default function Shopping() {
       </>
       )}
     </div>
+  );
+}
+
+// Frutta e verdura di stagione nel mese in corso (calendari Altroconsumo e WWF). Tocca per aggiungerla alla lista.
+function Seasonal({ onAdd, inList, inPantry }) {
+  const month = new Date().getMonth() + 1;
+  const sea = useMemo(() => seasonalFor(month), [month]);
+  const food = (x) => {
+    const f = matchFood(x.name);
+    return { name: x.name, food: f?.key || 'altro', icon: f?.icon || (x.kind === 'frutta' ? '1f34e' : '1f96c'), cat: f?.cat || 'verdura' };
+  };
+  const chip = (x) => {
+    const f = food(x);
+    const listed = inList.has(f.food !== 'altro' ? f.food : f.name.toLowerCase());
+    const home = f.food !== 'altro' && inPantry.has(f.food);
+    return (
+      <button key={x.name} type="button" className={'chip big sugg season ' + (listed ? 'is-listed' : home ? 'is-home' : '')} onClick={() => !listed && onAdd(f)} aria-label={`${x.name}${listed ? ', già in lista' : home ? ', ce l\'hai già' : ', aggiungi alla lista'}`}>
+        <Icon id={f.icon} size={20} className="inline" /> {x.name} {listed ? '✓' : home ? <span className="muted">(in casa)</span> : '+'}
+      </button>
+    );
+  };
+  return (
+    <section className="seasonal">
+      <SectionTitle icon="1f96c">Di stagione a {MONTHS_IT[month - 1]}</SectionTitle>
+      <h4 className="season-h">Verdura</h4>
+      <div className="chips">{sea.verdura.map(chip)}</div>
+      <h4 className="season-h">Frutta</h4>
+      <div className="chips">{sea.frutta.map(chip)}</div>
+      {sea.margine.length > 0 && <p className="small muted">Primizie o ultimi giorni: {sea.margine.map((x) => x.name.toLowerCase()).join(', ')}.</p>}
+      {sea.esotica.length > 0 && <p className="small muted">Frutta esotica importata, disponibile ora: {sea.esotica.map((x) => x.name.toLowerCase()).join(', ')}.</p>}
+      <p className="small muted">Fonti: calendari di stagione Altroconsumo e WWF.</p>
+    </section>
   );
 }
