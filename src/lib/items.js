@@ -1,3 +1,4 @@
+import { learnedDays } from './shelf.js';
 import { BY_KEY, OTHER, matchFood, UNITS } from '../catalog.js';
 import { addDays, isISO } from './dates.js';
 import { CIQUAL } from '../ciqual-data.js';
@@ -34,6 +35,9 @@ export function macroFromNutr(n) {
 export function makeDraft({ name, brand = '', qty, unit, foodKey, loc, expiry, est, macro, nutr, nutrSrc, code }) {
   const food = BY_KEY[foodKey] || matchFood(name) || matchFood(brand) || OTHER;
   const hasDate = isISO(expiry);
+  const place = ['frigo', 'freezer', 'dispensa', 'spezie', 'casa'].includes(loc) ? loc : food.loc;
+  // scadenza imparata da te per questo prodotto, nome o tipo di cibo
+  const learnt = hasDate ? null : learnedDays({ code, name, food: food.key, loc: place });
   // ordine dei valori: etichetta > tabella ufficiale (Ciqual) > stima di Gemini
   if (!(nutrSrc === 'etichetta' && cleanNutr(nutr)) && tableNutr(food.key)) {
     nutr = tableNutr(food.key);
@@ -51,8 +55,9 @@ export function makeDraft({ name, brand = '', qty, unit, foodKey, loc, expiry, e
     cat: food.cat,
     loc: ['frigo', 'freezer', 'dispensa', 'spezie', 'casa'].includes(loc) ? loc : food.loc,
     // senza data: stima dalla durata tipica (nel freezer dura di più)
-    expiry: hasDate ? expiry : food.days ? addDays(loc === 'freezer' && food.loc !== 'freezer' ? Math.max(food.days, 90) : food.days) : null,
-    est: hasDate ? !!est : !!food.days,
+    expiry: hasDate ? expiry : learnt ? addDays(learnt.days) : food.days ? addDays(loc === 'freezer' && food.loc !== 'freezer' ? Math.max(food.days, 90) : food.days) : null,
+    est: hasDate ? !!est : !!(learnt || food.days),
+    ...(learnt ? { estBy: learnt.by } : {}),
     ...(cleanNutr(nutr) ? { nutr: cleanNutr(nutr), nutrSrc: nutrSrc || 'gemini' } : {}),
     ...(code ? { code: String(code) } : {}),
     // macronutriente: detto da Gemini/etichetta, altrimenti calcolato dai valori, altrimenti quello del catalogo

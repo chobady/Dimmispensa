@@ -168,6 +168,7 @@ const ROWS = [
   ['pane', 'Pane', '1f35e', 'pane', 'D', 3, 'pz', 'pagnotta|panini|panino|pancarre|pan carre|pane in cassetta|pan bauletto|rosette'],
   ['baguette', 'Baguette', '1f956', 'pane', 'D', 2, 'pz', 'filone|ciabatta|sfilatino'],
   ['piadina', 'Piadine', '1fad3', 'pane', 'F', 30, 'conf', 'piadina|tortillas|tortilla|wrap|pita|pane arabo|focaccia'],
+  ['pizzoccheri', 'Pizzoccheri', 'pizzoccheri', 'pane', 'D', 365, 'g', 'pizzoccheri|pizzocchero|pizzoccheri della valtellina|pasta di grano saraceno|tagliatelle di grano saraceno'],
   ['gnocchi', 'Gnocchi', 'gnocchi', 'pane', 'F', 20, 'g', 'gnocco|chicche'],
   ['ravioli', 'Pasta ripiena', 'ravioli', 'pane', 'F', 15, 'g', 'ravioli|tortellini|tortelloni|cappelletti|agnolotti|pasta fresca|lasagne sfoglia'],
   ['pizza', 'Pizza', '1f355', 'pronti', 'F', 2, 'pz', 'pizze|pizzetta|margherita'],

@@ -4,6 +4,11 @@
 import { firebaseConfig } from '../firebase-config.js';
 import { fixedFood } from '../catalog.js';
 import { tableNutr } from './items.js';
+import { setShelf, shelfLearn } from './shelf.js';
+
+const learnShelf = (pairs) => {
+  if (pairs.length) impl.mapSetMany('shelf', pairs);
+};
 
 export const cloudEnabled = !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
 
@@ -46,6 +51,7 @@ let state = {
   flyerLinks: {}, // supermercati preferiti: { id: { name, url } }
   feeds: {}, // siti di ricette seguiti: { id: { url, title, site } }
   barcodes: {}, // codici a barre imparati: { codice: { name, brand, food, unit, qty, loc } }
+  shelf: {}, // scadenze imparate: { chiave: { days, at, name } } (vedi lib/shelf.js)
   shopping: {}, // { id: { id, name, qty, unit, food, icon, cat, done, by, addedAt } }
   finished: {}, // { chiave: { name, food, icon, unit, cat, at } } ultimi cibi finiti
   meals: {}, // { 'AAAA-MM-GG': { colazione: [...], snack: [...], pranzo: [...], cena: [...] } }
@@ -74,6 +80,7 @@ function repairFoods(items, update) {
 
 const set = (patch) => {
   state = { ...state, ...patch };
+  if ('shelf' in patch) setShelf(patch.shelf);
   emit();
 };
 export const getState = () => state;
@@ -107,7 +114,7 @@ const local = {
   start() {
     const meals = lsGet(LS_MEALS, {});
     oldMealDays(meals).forEach((d) => delete meals[d]);
-    set({ phase: 'ready', pantry: { id: 'local', name: 'La mia dispensa', local: true, geminiKey: lsGet(LS_KEY, ''), usdaKey: lsGet(LS_USDA, '') }, items: lsGet(LS_ITEMS, []), meals, shopping: lsGet(LS_SHOP, {}), finished: lsGet(LS_FIN, {}), offers: pruneOffers(lsGet('dm_offers', {})), flyerLinks: lsGet('dm_links', {}), barcodes: lsGet('dm_codes', {}), feeds: lsGet('dm_feeds', {}), recipes: lsGet('dm_recipes', []) });
+    set({ phase: 'ready', pantry: { id: 'local', name: 'La mia dispensa', local: true, geminiKey: lsGet(LS_KEY, ''), usdaKey: lsGet(LS_USDA, '') }, items: lsGet(LS_ITEMS, []), meals, shopping: lsGet(LS_SHOP, {}), finished: lsGet(LS_FIN, {}), offers: pruneOffers(lsGet('dm_offers', {})), flyerLinks: lsGet('dm_links', {}), barcodes: lsGet('dm_codes', {}), shelf: lsGet('dm_shelf', {}), feeds: lsGet('dm_feeds', {}), recipes: lsGet('dm_recipes', []) });
     setTimeout(() => repairFoods(state.items, (id, p) => local.updateItem(id, p)), 0);
     window.addEventListener('storage', (e) => {
       if (e.key === LS_ITEMS) set({ items: lsGet(LS_ITEMS, []) });
@@ -328,7 +335,7 @@ const cloud = {
       (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
-        set({ pantry: { id: pid, ...data }, meals: data.meals || {}, shopping: data.shopping || {}, finished: data.finished || {}, offers: data.offers || {}, flyerLinks: data.flyerLinks || {}, barcodes: data.barcodes || {}, feeds: data.feeds || {}, phase: 'ready' });
+        set({ pantry: { id: pid, ...data }, meals: data.meals || {}, shopping: data.shopping || {}, finished: data.finished || {}, offers: data.offers || {}, flyerLinks: data.flyerLinks || {}, barcodes: data.barcodes || {}, shelf: data.shelf || {}, feeds: data.feeds || {}, phase: 'ready' });
         // pulizia: i giorni più vecchi di 2 mesi vengono tolti (una volta per sessione)
         const old = oldMealDays(data.meals);
         const oldFin = oldFinished(data.finished);
@@ -613,8 +620,16 @@ const impl = cloudEnabled ? cloud : local;
 
 export const actions = {
   start: () => impl.start(),
-  addItems: (drafts) => impl.addItems(drafts),
-  updateItem: (id, patch) => impl.updateItem(id, patch),
+  addItems: (drafts) => {
+    learnShelf(drafts.flatMap((d) => shelfLearn(d)));
+    return impl.addItems(drafts);
+  },
+  updateItem: (id, patch) => {
+    // scadenza cambiata da te: la durata si conta da quando il prodotto è entrato in casa
+    const old = state.items.find((i) => i.id === id);
+    if (old && 'expiry' in patch && patch.expiry && patch.expiry !== old.expiry && !patch.est) learnShelf(shelfLearn({ ...old, ...patch }, old.addedAt || Date.now()));
+    return impl.updateItem(id, patch);
+  },
   removeItem: (id) => impl.removeItem(id),
   setGeminiKey: (key) => impl.setGeminiKey(key),
   setUsdaKey: (key) => impl.setUsdaKey(key),

@@ -202,7 +202,7 @@ export default function ItemSheet({ item, isNew, onSave, onDelete, onEaten, onSh
 
         <div className="field">
           <span>
-            Scadenza{d.expiry ? `: ${expiryLabel(d.expiry)}${d.est ? ' (stimata da me)' : ''}` : ''}
+            Scadenza{d.expiry ? `: ${expiryLabel(d.expiry)}${d.est ? (d.estBy ? ' (imparata da te: come l\'altra volta)' : ' (stimata da me)') : ''}` : ''}
           </span>
           <input className="input" type="date" value={d.expiry || ''} onChange={(e) => up({ expiry: e.target.value || null, est: false })} />
           <div className="chips">
