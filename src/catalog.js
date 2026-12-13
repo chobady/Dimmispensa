@@ -276,7 +276,7 @@ const ROWS = [
   ['cartaforno', 'Carta forno', 'cartaforno', 'casa', 'C', 0, 'pz', 'carta forno|carta da forno|fogli carta forno'],
   ['alluminio', 'Alluminio', 'alluminio', 'casa', 'C', 0, 'pz', 'carta alluminio|alluminio|carta stagnola|stagnola|vaschette alluminio|teglie alluminio'],
   ['pellicola', 'Pellicola', 'pellicola', 'casa', 'C', 0, 'pz', 'pellicola|pellicola trasparente|pellicola alimentare|domopak|cuki pellicola'],
-  ['sacchi', 'Sacchi spazzatura', 'sacchetti', 'casa', 'C', 0, 'conf', 'sacchi spazzatura|sacchetti spazzatura|sacchi immondizia|sacchetti immondizia|sacchi umido|sacchetti umido|sacchi neri|sacchi differenziata|sacchetti'],
+  ['sacchi', 'Sacchi spazzatura', 'sacchetti', 'casa', 'C', 0, 'conf', 'sacchi spazzatura|sacchetti spazzatura|busta spazzatura|buste spazzatura|busta della spazzatura|buste della spazzatura|buste immondizia|sacco spazzatura|sacco immondizia|sacchi rifiuti|buste rifiuti|sacchi immondizia|sacchetti immondizia|sacchi umido|sacchetti umido|sacchi neri|sacchi differenziata|sacchetti'],
   ['sacchigelo', 'Sacchetti gelo', 'sacchigelo', 'casa', 'C', 0, 'conf', 'sacchetti gelo|sacchetti freezer|buste freezer|sacchetti congelatore|buste gelo|sacchetti zip|buste zip|sacchetti alimentari'],
   ['cartaigienica', 'Carta igienica', 'cartaigienica', 'casa', 'C', 0, 'conf', 'carta igienica|rotoli carta igienica|carta wc'],
   ['cartacucina', 'Carta cucina', 'cartacucina', 'casa', 'C', 0, 'conf', 'carta cucina|scottex|asciugatutto|rotoloni|rotolone|carta assorbente'],
