@@ -7,6 +7,7 @@ import { CIQUAL } from '../ciqual-data.js';
 import { isCasa } from '../catalog.js';
 import { play, setSound, soundOn } from '../lib/sound.js';
 import { THEMES, getTheme, setTheme } from '../lib/theme.js';
+import { installApp, installState, onInstallChange } from '../lib/install.js';
 import { Btn, Icon, SectionTitle, useApp } from '../components/ui.jsx';
 
 export default function Settings() {
@@ -18,6 +19,8 @@ export default function Settings() {
   const [gStatus, setGStatus] = useState(geminiStatus);
   const [sound, setSnd] = useState(soundOn());
   const [theme, setThm] = useState(getTheme());
+  const [inst, setInst] = useState(installState());
+  useEffect(() => onInstallChange(() => setInst(installState())), []);
   const [pname, setPname] = useState(pantry.name || '');
   const [sureLeave, setSureLeave] = useState(false);
   const [classifying, setClassifying] = useState(false);
@@ -180,6 +183,30 @@ export default function Settings() {
         >
           Suoni: {sound ? 'accesi' : 'spenti'}
         </Btn>
+      </div>
+
+      <SectionTitle icon="1f4f1">App sul telefono</SectionTitle>
+      <div className="win stack">
+        {inst === 'installed' && <p>Dimmispensa è già installata su questo telefono ✓</p>}
+        {inst === 'ready' && (
+          <>
+            <p className="small muted">Installa Dimmispensa come app: avrai l'icona tra le app, si apre a tutto schermo e funziona anche senza rete. Su Android Chrome crea un'app vera (APK) a partire dal sito, e si aggiorna da sola.</p>
+            <Btn
+              color="yellow"
+              block
+              icon="1f4f1"
+              onClick={async () => {
+                const ok = await installApp();
+                toast(ok ? 'Installata! La trovi tra le app.' : 'Installazione annullata.');
+              }}
+            >
+              Installa sul telefono
+            </Btn>
+          </>
+        )}
+        {inst === 'android' && <p className="small">Apri questa pagina con <b>Chrome</b>, poi menu <b>⋮</b> → <b>Installa app</b> (o "Aggiungi a schermata Home"). Chrome crea un'app vera (APK) che si aggiorna da sola.</p>}
+        {inst === 'ios' && <p className="small">Su iPhone: apri la pagina con <b>Safari</b>, tocca <b>Condividi</b> (il quadrato con la freccia) → <b>Aggiungi alla schermata Home</b>.</p>}
+        {inst === 'other' && <p className="small muted">Apri Dimmispensa dal browser del telefono: qui comparirà il tasto per installarla.</p>}
       </div>
 
       <SectionTitle icon="2728">Aspetto</SectionTitle>

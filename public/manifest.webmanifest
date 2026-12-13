@@ -3,6 +3,7 @@
   "short_name": "Dimmispensa",
   "description": "Frigo e dispensa sempre in tasca",
   "lang": "it",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -7,6 +7,7 @@ import './styles.css';
 import App from './App.jsx';
 import { registerSW } from './lib/push.js';
 import { applyTheme } from './lib/theme.js';
+import './lib/install.js';
 
 applyTheme();
 
