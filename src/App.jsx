@@ -67,6 +67,22 @@ export default function App() {
     }
   }, [state.error, state.phase]);
 
+  // app Android (Capacitor): il tasto Indietro chiude la finestra aperta, poi torna alla Dispensa, poi esce
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  useEffect(() => {
+    if (!window.Capacitor?.isNativePlatform?.()) return;
+    let sub;
+    import('@capacitor/app').then(({ App: Native }) => {
+      sub = Native.addListener('backButton', () => {
+        if (document.querySelector('.sheet')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        else if (tabRef.current !== 'dispensa') window.location.hash = 'dispensa';
+        else Native.exitApp();
+      });
+    });
+    return () => sub?.then?.((s) => s.remove());
+  }, []);
+
   const go = useCallback((id) => {
     if (location.hash !== '#' + id) location.hash = id;
     setTab(id);

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dimmispensa</string>
+    <string name="title_activity_main">Dimmispensa</string>
+    <string name="package_name">app.dimmispensa.app</string>
+    <string name="custom_url_scheme">app.dimmispensa.app</string>
+</resources>

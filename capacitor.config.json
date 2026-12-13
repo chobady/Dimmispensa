@@ -1,0 +1,13 @@
+{
+  "appId": "app.dimmispensa.app",
+  "appName": "Dimmispensa",
+  "webDir": "dist",
+  "server": {
+    "url": "https://dimmispensa.vercel.app",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#F4F5F7"
+  }
+}
