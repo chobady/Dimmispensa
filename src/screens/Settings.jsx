@@ -7,7 +7,7 @@ import { CIQUAL } from '../ciqual-data.js';
 import { isCasa } from '../catalog.js';
 import { play, setSound, soundOn } from '../lib/sound.js';
 import { THEMES, getTheme, setTheme } from '../lib/theme.js';
-import { installApp, installState, onInstallChange } from '../lib/install.js';
+import { APK_URL, installApp, installState, latestApk, nativeVersion, onInstallChange } from '../lib/install.js';
 import { Btn, Icon, SectionTitle, useApp } from '../components/ui.jsx';
 
 export default function Settings() {
@@ -21,6 +21,11 @@ export default function Settings() {
   const [theme, setThm] = useState(getTheme());
   const [inst, setInst] = useState(installState());
   useEffect(() => onInstallChange(() => setInst(installState())), []);
+  const [apk, setApk] = useState(null); // { mine, latest }
+  useEffect(() => {
+    if (inst !== 'native') return;
+    Promise.all([nativeVersion(), latestApk()]).then(([mine, latest]) => setApk({ mine, latest }));
+  }, [inst]);
   const [pname, setPname] = useState(pantry.name || '');
   const [sureLeave, setSureLeave] = useState(false);
   const [classifying, setClassifying] = useState(false);
@@ -188,6 +193,26 @@ export default function Settings() {
       <SectionTitle icon="1f4f1">App sul telefono</SectionTitle>
       <div className="win stack">
         {inst === 'installed' && <p>Dimmispensa è già installata su questo telefono ✓</p>}
+        {inst === 'native' && (
+          <>
+            <p className="small muted">
+              App Android{apk?.mine ? `, versione 1.0.${apk.mine}` : ''}. Le novità di Dimmispensa arrivano da sole; serve scaricare l'APK solo quando cambia l'app (icona, permessi…).
+            </p>
+            {apk?.latest && apk.mine != null && apk.latest.versionCode > apk.mine ? (
+              <>
+                <p>
+                  <b>C'è un aggiornamento dell'app:</b> {apk.latest.note || `versione 1.0.${apk.latest.versionCode}`}
+                </p>
+                <a className="btn yellow block" href={APK_URL}>
+                  Scarica e installa l'aggiornamento
+                </a>
+                <p className="small muted">Si installa sopra quella che hai: non perdi niente.</p>
+              </>
+            ) : (
+              <p className="small">L'app è aggiornata ✓</p>
+            )}
+          </>
+        )}
         {inst === 'ready' && (
           <>
             <p className="small muted">Installa Dimmispensa come app: avrai l'icona tra le app, si apre a tutto schermo e funziona anche senza rete. Su Android Chrome crea un'app vera (APK) a partire dal sito, e si aggiorna da sola.</p>

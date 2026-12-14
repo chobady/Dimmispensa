@@ -180,19 +180,35 @@ def main():
 
 
 def draw_app_icon(m, size, maskable=False):
-    """Icona: solo il frigo, grande, su sfondo blu scuro. Disegnata a blocchi interi: pixel nitidi."""
-    from PIL import ImageDraw
-    img = Image.new("RGBA", (size, size), hex_rgba("#1d2b53"))
-    d = ImageDraw.Draw(img)
-    fill = 0.56 if maskable else 0.74  # quanto spazio occupa il frigo in altezza
-    b = max(1, int(size * fill) // 16)
-    ox, oy = (size - 14 * b) // 2, (size - 16 * b) // 2
-    for y in range(m.height):
-        for x in range(m.width):
-            px = m.getpixel((x, y))
-            if px[3]:
-                d.rectangle([ox + x * b, oy + y * b, ox + (x + 1) * b - 1, oy + (y + 1) * b - 1], fill=px)
-    return img.convert("RGB")
+    """Icona dell'app: il pallino rosso con un filo di luce, su fondo bianco (stile Moderno).
+    Il parametro m (il frigo) non si usa piu'."""
+    import math
+    from PIL import ImageFilter, ImageDraw
+    frac = 0.36 if maskable else (0.62 if size <= 48 else 0.46)
+    S = size * 4
+    img = Image.new("RGB", (S, S), (255, 255, 255))
+    r = S * frac / 2
+    cx = cy = S / 2
+    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse((cx - r * 0.95, cy - r * 0.62, cx + r * 0.95, cy + r * 1.23), fill=(200, 53, 45, 60))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(S * 0.03))
+    img.paste(shadow, (0, 0), shadow)
+    dot = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    px = dot.load()
+    hx, hy = cx - r * 0.3, cy - r * 0.4
+    c0, c1, c2 = (244, 122, 111), (229, 72, 61), (200, 53, 45)
+    for y in range(int(cy - r) - 2, int(cy + r) + 2):
+        for x in range(int(cx - r) - 2, int(cx + r) + 2):
+            dd = math.hypot(x - cx, y - cy)
+            if dd <= r:
+                t = min(1, math.hypot(x - hx, y - hy) / (r * 1.55))
+                if t < 0.45:
+                    col = tuple(int(c0[k] + (c1[k] - c0[k]) * t / 0.45) for k in range(3))
+                else:
+                    col = tuple(int(c1[k] + (c2[k] - c1[k]) * (t - 0.45) / 0.55) for k in range(3))
+                px[x, y] = col + (255 if dd < r - 1 else int(255 * (r - dd)),)
+    img.paste(dot, (0, 0), dot)
+    return img.resize((size, size), Image.LANCZOS)
 
 if __name__ == "__main__":
     main()

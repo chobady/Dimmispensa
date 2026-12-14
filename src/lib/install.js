@@ -19,10 +19,33 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// app Android (Capacitor): versione installata e ultima disponibile
+export const APK_URL = 'https://github.com/chobady/Dimmispensa/releases/latest/download/dimmispensa.apk';
+export const isNativeApp = () => !!window.Capacitor?.isNativePlatform?.();
+export async function nativeVersion() {
+  if (!isNativeApp()) return null;
+  try {
+    const { App } = await import('@capacitor/app');
+    const info = await App.getInfo();
+    return Number(info.build) || 0;
+  } catch {
+    return null;
+  }
+}
+export async function latestApk() {
+  try {
+    const r = await fetch('/android.json', { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 export const onInstallChange = (f) => (subs.add(f), () => subs.delete(f));
 
 // 'installed' | 'ready' (tasto attivo) | 'ios' | 'android' (istruzioni dal menu) | 'other'
 export function installState() {
+  if (isNativeApp()) return 'native';
   if (isStandalone()) return 'installed';
   if (deferred) return 'ready';
   if (isIOS()) return 'ios';
