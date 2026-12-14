@@ -11,6 +11,7 @@ import Meals from './screens/Meals.jsx';
 import MenuDay from './screens/MenuDay.jsx';
 import Settings from './screens/Settings.jsx';
 import Shopping, { shopItemFrom, shopItemsFromText } from './screens/Shopping.jsx';
+import { onReminderTap, syncExpiryReminders } from './lib/reminders.js';
 import { Login, PantryChoice } from './screens/Auth.jsx';
 
 const TABS = [
@@ -87,6 +88,18 @@ export default function App() {
     if (location.hash !== '#' + id) location.hash = id;
     setTab(id);
     window.scrollTo(0, 0);
+  }, []);
+
+  // App Android: avvisi di scadenza alle 9 del mattino, riprogrammati quando la dispensa cambia
+  useEffect(() => {
+    if (state.phase !== 'ready') return;
+    const t = setTimeout(() => syncExpiryReminders(state.items || [], warnDays), 1500);
+    return () => clearTimeout(t);
+  }, [state.phase, state.items, warnDays]);
+  useEffect(() => {
+    let off = () => {};
+    onReminderTap((extra) => go(extra.tab || 'scadenze')).then((f) => (off = f));
+    return () => off();
   }, []);
 
   // Da Satori (launcher Android): ?vai=aggiungi apre l'aggiunta, ?spesa=testo aggiunge alla lista della spesa.

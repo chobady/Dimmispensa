@@ -1,0 +1,106 @@
+# Compila l'app Android di Dimmispensa (Capacitor) e la mette in apk/dimmispensa.apk,
+# lo stesso file che scarica il tasto in Impostazioni, più una Release su GitHub.
+#
+# L'app carica Dimmispensa da Vercel: va ricompilata solo quando cambia la parte Android
+# (plugin come le notifiche di scadenza, icone, configurazione), non per ogni modifica dell'app.
+#
+# Firma (la chiave NON è nel repository): se esistono i secret ANDROID_KEYSTORE_B64 e
+# ANDROID_KEYSTORE_PASSWORD usa quelli, così ogni APK nuovo si installa sopra il vecchio per sempre.
+# Altrimenti tiene una chiave nella cache di GitHub, che però sparisce se per 7 giorni non si compila nulla.
+name: App Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dipendenze e build web
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Chiave di firma (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/dimmispensa-keystore
+          key: dimmispensa-keystore-v1
+
+      - name: Chiave di firma
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS_SECRET: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ~/dimmispensa-keystore
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
+            echo "$KS_B64" | base64 -d > ~/dimmispensa-keystore/dimmispensa.jks
+            echo "$KS_PASS_SECRET" > ~/dimmispensa-keystore/pass
+            echo "Uso la chiave dei secret."
+          elif [ ! -f ~/dimmispensa-keystore/dimmispensa.jks ]; then
+            PASS=$(openssl rand -hex 16)
+            echo "$PASS" > ~/dimmispensa-keystore/pass
+            keytool -genkeypair -v -keystore ~/dimmispensa-keystore/dimmispensa.jks -alias dimmispensa -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Dimmispensa, C=IT"
+            echo "Creata una chiave nuova (salvata nella cache)."
+          else
+            echo "Uso la chiave della cache."
+          fi
+
+      - name: Compila l'APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          export KS_PATH=$HOME/dimmispensa-keystore/dimmispensa.jks
+          export KS_PASS=$(cat ~/dimmispensa-keystore/pass)
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../dimmispensa.apk
+
+      - name: Aggiorna apk/dimmispensa.apk nel repository
+        run: |
+          mkdir -p apk
+          cp dimmispensa.apk apk/dimmispensa.apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add apk/dimmispensa.apk
+          git commit -m "APK Android ${{ github.run_number }} [skip ci]" || echo "niente da aggiornare"
+          git push
+
+      - name: Pubblica la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-${{ github.run_number }}"
+          gh release create "$TAG" dimmispensa.apk \
+            --title "Dimmispensa per Android (${{ github.run_number }})" \
+            --notes "Scarica dimmispensa.apk dal telefono Android e installalo. Link fisso: https://github.com/chobady/Dimmispensa/releases/latest/download/dimmispensa.apk" \
+            --latest

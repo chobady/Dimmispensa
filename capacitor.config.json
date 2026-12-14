@@ -9,5 +9,11 @@
   },
   "android": {
     "backgroundColor": "#F4F5F7"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_dimmispensa",
+      "iconColor": "#8E1B2A"
+    }
   }
 }
