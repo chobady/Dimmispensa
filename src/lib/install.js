@@ -20,7 +20,8 @@ if (typeof window !== 'undefined') {
 }
 
 // app Android (Capacitor): versione installata e ultima disponibile
-export const APK_URL = 'https://github.com/chobady/Dimmispensa/releases/latest/download/dimmispensa.apk';
+// l'APK sta nel repository (cartella apk/): un indirizzo fuori dal sito, così l'app lo apre nel browser e Android lo scarica
+export const APK_URL = 'https://raw.githubusercontent.com/chobady/Dimmispensa/main/apk/dimmispensa.apk';
 export const isNativeApp = () => !!window.Capacitor?.isNativePlatform?.();
 export async function nativeVersion() {
   if (!isNativeApp()) return null;
