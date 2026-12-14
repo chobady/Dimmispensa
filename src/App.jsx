@@ -10,7 +10,7 @@ import Add from './screens/Add.jsx';
 import Meals from './screens/Meals.jsx';
 import MenuDay from './screens/MenuDay.jsx';
 import Settings from './screens/Settings.jsx';
-import Shopping, { shopItemFrom } from './screens/Shopping.jsx';
+import Shopping, { shopItemFrom, shopItemsFromText } from './screens/Shopping.jsx';
 import { Login, PantryChoice } from './screens/Auth.jsx';
 
 const TABS = [
@@ -88,6 +88,49 @@ export default function App() {
     setTab(id);
     window.scrollTo(0, 0);
   }, []);
+
+  // Da Satori (launcher Android): ?vai=aggiungi apre l'aggiunta, ?spesa=testo aggiunge alla lista della spesa.
+  // Nell'app Android arriva come indirizzo di apertura (Capacitor), sul web come indirizzo normale.
+  // "t" è un codice usato una volta sola: una ricarica della pagina non ripete l'azione.
+  const [link, setLink] = useState(null);
+  useEffect(() => {
+    const take = (url) => {
+      try {
+        const q = new URL(url).searchParams;
+        if (!q.get('vai') && !q.get('spesa')) return;
+        const n = q.get('t') || '';
+        if (n) {
+          if (localStorage.getItem('dm_link_nonce') === n) return;
+          localStorage.setItem('dm_link_nonce', n);
+        }
+        setLink({ vai: q.get('vai') || '', spesa: (q.get('spesa') || '').slice(0, 500) });
+      } catch {}
+    };
+    take(location.href);
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    if (!window.Capacitor?.isNativePlatform?.()) return;
+    let sub;
+    import('@capacitor/app').then(({ App: Native }) => {
+      Native.getLaunchUrl().then((r) => r?.url && take(r.url)).catch(() => {});
+      sub = Native.addListener('appUrlOpen', (e) => e?.url && take(e.url));
+    });
+    return () => sub?.then?.((s) => s.remove());
+  }, []);
+  useEffect(() => {
+    if (!link || state.phase !== 'ready') return;
+    if (link.spesa) {
+      const items = shopItemsFromText(link.spesa, state.user?.name || '');
+      if (items.length) {
+        actions.shopSetMany(items.map((it) => [it.id, it]));
+        play('add');
+        toast(items.length === 1 ? `${items[0].name}: aggiunto alla spesa.` : `${items.length} cose aggiunte alla spesa.`);
+      }
+      go('spesa');
+    } else if (link.vai === 'aggiungi') {
+      go('aggiungi');
+    }
+    setLink(null);
+  }, [link, state.phase]);
 
   const setWarnDays = (n) => {
     setWarn(n);
