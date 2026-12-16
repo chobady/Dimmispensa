@@ -101,6 +101,23 @@ export default async function handler(req, res) {
   try {
     const db = setup();
 
+    // assistente vocale di Satori: scadenze in sola lettura, con il codice creato in Impostazioni
+    if (req.query?.satori) {
+      res.setHeader('cache-control', 'no-store');
+      const key = String(req.headers['x-satori-key'] || '').trim();
+      if (key.length < 16) return res.status(401).json({ error: 'Manca il codice di Dimmispensa.' });
+      const found = await db.collection('users').where('satoriKey', '==', key).limit(1).get();
+      if (found.empty) return res.status(401).json({ error: 'Codice di Dimmispensa sbagliato.' });
+      const user = found.docs[0].data();
+      const today = romeISO();
+      const items = (await itemsOf(db, user.pantryId))
+        .filter((it) => it.expiry && !(Number(it.qty) <= 0))
+        .map((it) => ({ name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry) }))
+        .filter((it) => it.days <= 7 && it.days >= -7)
+        .sort((a, b) => a.days - b.days);
+      return res.status(200).json({ today, items });
+    }
+
     // prova da parte di un utente
     if (req.query?.test) {
       const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');

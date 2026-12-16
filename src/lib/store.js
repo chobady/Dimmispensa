@@ -272,6 +272,22 @@ const cloud = {
     const uid = state.user?.uid;
     if (uid) await F.setDoc(F.doc(db, 'users', uid), { notifyDays: days }, { merge: true });
   },
+  // Codice per l'assistente vocale di Satori: legge solo le scadenze (api/notify?satori=1)
+  async satoriKey(nuovo) {
+    const { db, F } = fb;
+    const uid = state.user?.uid;
+    if (!uid) throw new Error('Entra con il tuo account.');
+    const ref = F.doc(db, 'users', uid);
+    if (!nuovo) {
+      const snap = await F.getDoc(ref);
+      return (snap.exists() && snap.data().satoriKey) || '';
+    }
+    const a = new Uint8Array(18);
+    crypto.getRandomValues(a);
+    const key = Array.from(a, (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+    await F.setDoc(ref, { satoriKey: key }, { merge: true });
+    return key;
+  },
   async idToken() {
     return fb?.auth?.currentUser ? fb.auth.currentUser.getIdToken() : '';
   },
@@ -667,4 +683,5 @@ export const actions = {
   removePush: cloud.removePush,
   setNotifyDays: cloud.setNotifyDays,
   idToken: cloud.idToken,
+  satoriKey: cloud.satoriKey,
 };

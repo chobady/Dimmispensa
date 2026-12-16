@@ -175,6 +175,7 @@ export default function Settings() {
           <p className="small muted">I cibi entro questo limite diventano gialli e compaiono nel numerino rosso in basso.</p>
         </div>
         {cloudEnabled && state.user && <NotifyBox />}
+        {cloudEnabled && state.user && <SatoriBox />}
         <Btn
           block
           icon={sound ? '1f50a' : '1f507'}
@@ -294,6 +295,47 @@ export default function Settings() {
         Codici a barre: Open Food Facts.
       </p>
     </>
+  );
+}
+
+// Codice per Satori: l'assistente vocale può chiedere "cosa scade?" (solo lettura delle scadenze)
+function SatoriBox() {
+  const { toast } = useApp();
+  const [key, setKey] = useState(null);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    actions.satoriKey(false).then(setKey).catch(() => setKey(''));
+  }, []);
+  const make = async () => {
+    try {
+      const k = await actions.satoriKey(true);
+      setKey(k);
+      setShow(true);
+      toast('Nuovo codice creato: copialo in Satori.');
+    } catch (e) {
+      toast(e.message || 'Non ci sono riuscito.', { err: true });
+    }
+  };
+  const copy = () => {
+    navigator.clipboard?.writeText(key).then(() => toast('Codice copiato.'), () => setShow(true));
+  };
+  return (
+    <div className="notify-box">
+      <b>Assistente vocale Satori</b>
+      <p className="small">Con questo codice puoi chiedere a Satori «cosa scade in frigo?». Satori legge solo le scadenze, non può cambiare niente.</p>
+      {key === null ? null : key ? (
+        <>
+          {show && <p className="small" style={{ userSelect: 'all', wordBreak: 'break-all' }}><b>{key}</b></p>}
+          <div className="row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Btn onClick={copy}>Copia il codice</Btn>
+            <Btn onClick={() => setShow((v) => !v)}>{show ? 'Nascondi' : 'Mostra'}</Btn>
+            <Btn onClick={make}>Cambia codice</Btn>
+          </div>
+        </>
+      ) : (
+        <Btn onClick={make}>Crea il codice</Btn>
+      )}
+    </div>
   );
 }
 
