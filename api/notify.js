@@ -9,8 +9,6 @@ import * as webpush from 'web-push';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { ICONS } from '../src/icons-data.js';
-import { BY_KEY } from '../src/catalog.js';
 
 export const config = { maxDuration: 30 };
 
@@ -112,12 +110,15 @@ export default async function handler(req, res) {
       if (found.empty) return res.status(401).json({ error: 'Codice di Dimmispensa sbagliato.' });
       const user = found.docs[0].data();
       const today = romeISO();
+      // icone pixel (api/_icone.js, generato con: node tools/icone-api.mjs); se mancano, la risposta va lo stesso
+      let ic = null;
+      if (req.query.icone) { try { ic = await import('./_icone.js'); } catch { ic = null; } }
       const items = (await itemsOf(db, user.pantryId))
         .filter((it) => it.expiry && !(Number(it.qty) <= 0))
         .map((it) => {
           // l'icona pixel di Dimmispensa (la stessa dell'app), per la home di Satori
-          const icon = it.icon || BY_KEY[it.food]?.icon || '1f4e6';
-          return { name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry), icon, img: req.query.icone ? ICONS[icon] || ICONS['1f4e6'] : undefined };
+          const icon = it.icon || ic?.CIBI?.[it.food] || '1f4e6';
+          return { name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry), icon, img: ic ? ic.ICONS[icon] || ic.ICONS['1f4e6'] : undefined };
         })
         .filter((it) => it.days <= 7 && it.days >= -7)
         .sort((a, b) => a.days - b.days);
