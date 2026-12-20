@@ -167,7 +167,7 @@ const NO_WORDS = [
   [/impanat|panat/, `prodotti impanati e fritti: limitare (${MN})`],
 ];
 // cibi del catalogo che non fanno parte di un pasto (bevande, condimenti, dolci)
-const SKIP_CATS = new Set(['bevande', 'dolci', 'pronti', 'casa']);
+const SKIP_CATS = new Set(['bevande', 'dolci', 'pronti', 'casa', 'animali']);
 
 // ---------------------------------------------------------------------------
 // Fabbisogno e obiettivi della giornata

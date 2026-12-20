@@ -15,6 +15,7 @@ export const CATEGORIES = [
   { id: 'bevande', name: 'Bevande', icon: 'acqua', role: 'bev' },
   { id: 'pronti', name: 'Piatti pronti e avanzi', icon: 'avanzi', role: 'pronto' },
   { id: 'casa', name: 'Casa e pulizia', icon: 'detersivo', role: 'casa' },
+  { id: 'animali', name: 'Animali', icon: 'cane', role: 'casa' },
 ];
 
 export const LOCATIONS = [
@@ -26,7 +27,10 @@ export const LOCATIONS = [
 ];
 
 // le cose di casa (detersivi, carta...) non si mangiano: fuori da pasti, ricette, valori e scadenze
-export const isCasa = (item) => item?.loc === 'casa' || item?.cat === 'casa' || BY_KEY[item?.food]?.cat === 'casa';
+// prodotti per il cane (cibo, igiene, accessori): non sono cibo per persone
+export const isPet = (item) => item?.cat === 'animali' || BY_KEY[item?.food]?.cat === 'animali';
+// "non è cibo per te": prodotti per la casa e per gli animali (esclusi da menu, ricette, valori nutrizionali)
+export const isCasa = (item) => item?.loc === 'casa' || item?.cat === 'casa' || BY_KEY[item?.food]?.cat === 'casa' || isPet(item);
 
 // per condire: spezie, erbe, sale, oli, aceti, salse e dadi (si usano a poco a poco, non sono un cibo da mangiare)
 const CONDIMENTI = new Set('olio oliosesamo aceto sale pepe erbesecche spezie erbe dado brodo pesto sugo maionese ketchup senape soia salsaasia miso wasabi mirin dashi gochujang peperoncino odori'.split(' '));
@@ -37,11 +41,12 @@ export const isCondimento = (item) => {
   return CONDIMENTI.has(k);
 };
 // le tre parti della dispensa
-export const sectionOf = (item) => (isCasa(item) ? 'casa' : isCondimento(item) ? 'condire' : 'cibo');
+export const sectionOf = (item) => (isPet(item) ? 'animali' : isCasa(item) ? 'casa' : isCondimento(item) ? 'condire' : 'cibo');
 export const SECTIONS = [
   { id: 'cibo', name: 'Da mangiare', icon: '1f37d', places: ['frigo', 'freezer', 'dispensa'] },
   { id: 'condire', name: 'Per condire', icon: 'spezie', places: ['frigo', 'dispensa', 'spezie'] },
   { id: 'casa', name: 'Casa', icon: 'detersivo', places: [] },
+  { id: 'animali', name: 'Cane', icon: 'cane', places: [], optional: true },
 ];
 
 export const UNITS = ['pz', 'conf', 'g', 'kg', 'ml', 'l'];
@@ -264,6 +269,22 @@ const ROWS = [
   ['falafel', 'Falafel e burger veg', '1f9c6', 'pronti', 'F', 5, 'conf', 'falafel|burger vegetale|polpette veg'],
   ['pizzasurgelata', 'Pizza surgelata', '1f355', 'pronti', 'Z', 180, 'pz', 'pizza surgelata'],
   // --- Casa e pulizia (non si mangiano) ---
+  // ---- per il cane ----
+  ['crocchette', 'Crocchette', 'crocchette', 'animali', 'D', 365, 'kg', 'crocchette|crocchette cane|crocchette per cani|croccantini|cibo secco cane|cibo cane|cibo per cani|cibo per cane|royal canin|purina|pro plan|purina one|monge|almo nature|farmina|acana|orijen|eukanuba|trainer natural|hill s science'],
+  ['umidocane', 'Cibo umido per cane', 'umidocane', 'animali', 'D', 730, 'pz', 'umido cane|umido per cani|cibo umido cane|scatolette cane|scatoletta cane|scatolette per cani|lattina cane|vaschetta cane|vaschette cane|bocconcini cane|pate cane|bustine cane|cesar|scatolette cesar|vaschette cesar|pedigree|chappi'],
+  ['snackcane', 'Snack per cane', 'snackcane', 'animali', 'D', 365, 'conf', 'snack cane|snack per cani|biscotti cane|biscotti per cani|premietti|premi cane|premi per cani|treats cane|stick cane'],
+  ['masticabile', 'Masticabili e dentali', 'masticabile', 'animali', 'D', 365, 'conf', 'dentastix|masticabili|masticabile|osso da masticare|ossa da masticare|osso pressato|bastoncini dentali|snack dentale|stick dentali|nervetti|orecchie di maiale|tendini essiccati'],
+  ['shampoocane', 'Shampoo per cane', 'shampoocane', 'animali', 'C', 0, 'pz', 'shampoo cane|shampoo per cani|shampoo per cane|balsamo cane|shampoo secco cane|schiuma lavaggio cane'],
+  ['antiparassitario', 'Antiparassitari e medicine', 'antiparassitario', 'animali', 'C', 0, 'conf', 'antiparassitario|antiparassitari|antipulci|antizecche|pipetta antiparassitaria|pipette|frontline|advantix|seresto|bravecto|nexgard|simparica|scalibor|vermifugo|drontal|milbemax|medicine cane'],
+  ['sacchettiigienici', 'Sacchetti igienici', 'sacchettiigienici', 'animali', 'C', 0, 'conf', 'sacchetti igienici|sacchetti per cani|sacchetti cane|sacchettini cane|sacchetti cacca|rotoli sacchetti cane|porta sacchetti|bustine igieniche'],
+  ['ciotola', 'Ciotole', 'ciotola', 'animali', 'C', 0, 'pz', 'ciotola|ciotole|ciotola cane|ciotole cane|fontanella cane|dispenser acqua cane'],
+  ['guinzaglio', 'Guinzaglio e pettorina', 'guinzaglio', 'animali', 'C', 0, 'pz', 'guinzaglio|guinzagli|guinzaglio estensibile|flexi|pettorina|pettorine|lunghina'],
+  ['collare', 'Collare e medaglietta', 'collare', 'animali', 'C', 0, 'pz', 'collare|collari|collare cane|medaglietta|museruola'],
+  ['giococane', 'Giochi per cane', 'pallina', 'animali', 'C', 0, 'pz', 'gioco cane|giochi cane|giochi per cani|pallina cane|palline cane|pallina da tennis|kong|corda da tirare|peluche cane|frisbee cane'],
+  ['spazzolacane', 'Spazzola e toelettatura', 'spazzolacane', 'animali', 'C', 0, 'pz', 'spazzola cane|spazzola per cani|cardatore|furminator|pettine cane|tagliaunghie cane|tronchesino cane|forbici toelettatura'],
+  ['salviettecane', 'Salviette per cane', 'salviettecane', 'animali', 'C', 0, 'conf', 'salviette cane|salviette per cani|salviette detergenti cane|salviette zampe|salviette per animali'],
+  ['traversine', 'Traversine', 'traversine', 'animali', 'C', 0, 'conf', 'traversine|traversine cane|tappetini assorbenti|tappetino igienico|pannolini cane'],
+  ['cuccia', 'Cuccia e coperte', 'cane', 'animali', 'C', 0, 'pz', 'cuccia|cuccia cane|cuscino cane|copertina cane|coperta cane|trasportino|kennel'],
   ['detersivolavatrice', 'Detersivo lavatrice', 'detersivo', 'casa', 'C', 0, 'conf', 'detersivo lavatrice|detersivo bucato|detersivo per lavatrice|capsule lavatrice|pods lavatrice|lavatrice|bucato|dash|dixan|omino bianco|chanteclair lavatrice'],
   ['ammorbidente', 'Ammorbidente', 'ammorbidente', 'casa', 'C', 0, 'conf', 'ammorbidente|profumatore bucato|perle profumate|coccolino|lenor|vernel'],
   ['smacchiatore', 'Smacchiatore', 'smacchiatore', 'casa', 'C', 0, 'pz', 'smacchiatore|vanish|smacchia|pretrattante|sbiancante bucato|acchiappacolore|acchiappa colore'],
@@ -412,6 +433,8 @@ export function matchFood(text) {
     if (!(sameKind[head.key] || []).includes(best.key)) return BY_KEY[head.key];
   }
   if (DRIED.test(t) && DRY_TO_SPICE.has(best.key) && BY_KEY.spezie) return BY_KEY.spezie;
+  // "Scatolette Cesar per cane", "Manzo per cani": è cibo per il cane, non per te
+  if (best.cat !== 'animali' && / (cane|cani|cucciolo|cuccioli|dog|dogs)\b/.test(t) && !/ hot dog/.test(t)) return / (secc\w*|crocc\w*)\b/.test(t) ? BY_KEY.crocchette : BY_KEY.umidocane;
   return best;
 }
 

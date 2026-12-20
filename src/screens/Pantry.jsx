@@ -38,7 +38,7 @@ export default function Pantry() {
 
   const secOf = useMemo(() => new Map(items.map((i) => [i.id, sectionOf(i)])), [items]);
   const counts = useMemo(() => {
-    const c = { cibo: 0, condire: 0, casa: 0, place: { tutto: 0 } };
+    const c = { cibo: 0, condire: 0, casa: 0, animali: 0, place: { tutto: 0 } };
     items.forEach((i) => {
       const s = secOf.get(i.id);
       c[s]++;
@@ -102,7 +102,7 @@ export default function Pantry() {
           <Talk text={text} mood={mood} action={expired > 0 || soon > 0 ? { label: 'Guarda cosa scade', fn: () => go('scadenze') } : null} />
 
           <div className="seg sections" role="tablist" aria-label="Parte della dispensa">
-            {SECTIONS.map((x) => (
+            {SECTIONS.filter((x) => !x.optional || counts[x.id] > 0 || sec === x.id).map((x) => (
               <button key={x.id} type="button" role="tab" aria-selected={sec === x.id} className={sec === x.id ? 'on' : ''} onClick={() => pickSec(x.id)}>
                 <Icon id={x.icon} size={20} />
                 <span className="grow">{x.name}</span>
@@ -132,7 +132,7 @@ export default function Pantry() {
                 ))}
               </div>
             )}
-            {counts[sec] > 6 && <input className="input" type="search" placeholder={sec === 'casa' ? 'Cerca in casa...' : sec === 'condire' ? 'Cerca spezie, salse, oli...' : 'Cerca un cibo...'} aria-label="Cerca" value={q} onChange={(e) => setQ(e.target.value)} />}
+            {counts[sec] > 6 && <input className="input" type="search" placeholder={sec === 'animali' ? 'Cerca crocchette, snack...' : sec === 'casa' ? 'Cerca in casa...' : sec === 'condire' ? 'Cerca spezie, salse, oli...' : 'Cerca un cibo...'} aria-label="Cerca" value={q} onChange={(e) => setQ(e.target.value)} />}
             {sec === 'cibo' && counts.cibo > 0 && (
               <div className="hscroll macro-filter" role="group" aria-label="Macronutriente">
                 {MACROS.map((m) => (
@@ -153,7 +153,7 @@ export default function Pantry() {
           {items.length > 0 && shown.length === 0 && (
             <div className="empty">
               <Icon id="1f50d" size={50} />
-              <p>{q ? `Niente che si chiami "${q}" qui.` : sec === 'condire' ? 'Niente spezie, salse o oli qui.' : sec === 'casa' ? 'Nessun prodotto per la casa.' : `Qui non c'è niente.`}</p>
+              <p>{q ? `Niente che si chiami "${q}" qui.` : sec === 'condire' ? 'Niente spezie, salse o oli qui.' : sec === 'casa' ? 'Nessun prodotto per la casa.' : sec === 'animali' ? 'Nessun prodotto per il cane.' : `Qui non c'è niente.`}</p>
             </div>
           )}
           {items.length === 0 && (

@@ -1091,3 +1091,6 @@ body.no-scroll { overflow: hidden; }
 .chip.season.is-listed { opacity: .5; }
 .chip.season.is-home .muted { font-size: .85em; }
 .seasonal .small.muted { margin-top: 8px; }
+/* quattro parti (con il Cane): nome sopra, numero sotto */
+[data-style='modern'] .seg.sections:has(> button:nth-child(4)) button { flex-direction: column; gap: 0; padding: 6px 2px; font-size: 14px; line-height: 1.15; }
+[data-style='modern'] .seg.sections:has(> button:nth-child(4)) button .n { font-size: 11.5px; }
