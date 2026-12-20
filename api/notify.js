@@ -6,7 +6,8 @@
 //   VAPID_PRIVATE_KEY         la chiave privata delle notifiche
 //   CRON_SECRET               una parola segreta qualsiasi (Vercel la usa per chiamare il giro del mattino)
 // Le librerie si caricano dentro la funzione: se una non parte, la risposta dice quale invece di
-// "FUNCTION_INVOCATION_FAILED" (firebase-admin vuole Node 22: vedi "engines" in package.json).
+// "FUNCTION_INVOCATION_FAILED". firebase-admin/auth (solo per la notifica di prova) si carica a parte:
+// usa jose, che sulle versioni di Node senza require() dei moduli ES non parte; Satori e il giro del mattino non ne hanno bisogno.
 let webpush, cert, getApps, initializeApp, getAuth, getFirestore;
 async function librerie() {
   if (getFirestore) return;
@@ -14,7 +15,6 @@ async function librerie() {
     const wp = await import('web-push');
     webpush = wp.default || wp;
     ({ cert, getApps, initializeApp } = await import('firebase-admin/app'));
-    ({ getAuth } = await import('firebase-admin/auth'));
     ({ getFirestore } = await import('firebase-admin/firestore'));
   } catch (e) {
     throw Object.assign(new Error('Dimmispensa non riesce a caricare le sue librerie sul server (' + (e.message || e) + ').'), { code: 500 });
@@ -141,6 +141,11 @@ export default async function handler(req, res) {
     if (req.query?.test) {
       const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       if (!token) return res.status(401).json({ error: 'Entra con il tuo account.' });
+      if (!getAuth) {
+        try { ({ getAuth } = await import('firebase-admin/auth')); } catch (e) {
+          throw Object.assign(new Error('Il controllo dell\'accesso non parte sul server (' + (e.message || e) + ').'), { code: 500 });
+        }
+      }
       const { uid } = await getAuth().verifyIdToken(token);
       const snap = await db.doc(`users/${uid}`).get();
       const user = snap.data() || {};
