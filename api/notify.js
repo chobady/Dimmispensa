@@ -5,10 +5,21 @@
 //   FIREBASE_SERVICE_ACCOUNT  il file JSON della chiave privata di Firebase, incollato intero
 //   VAPID_PRIVATE_KEY         la chiave privata delle notifiche
 //   CRON_SECRET               una parola segreta qualsiasi (Vercel la usa per chiamare il giro del mattino)
-import * as webpush from 'web-push';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+// Le librerie si caricano dentro la funzione: se una non parte, la risposta dice quale invece di
+// "FUNCTION_INVOCATION_FAILED" (firebase-admin vuole Node 22: vedi "engines" in package.json).
+let webpush, cert, getApps, initializeApp, getAuth, getFirestore;
+async function librerie() {
+  if (getFirestore) return;
+  try {
+    const wp = await import('web-push');
+    webpush = wp.default || wp;
+    ({ cert, getApps, initializeApp } = await import('firebase-admin/app'));
+    ({ getAuth } = await import('firebase-admin/auth'));
+    ({ getFirestore } = await import('firebase-admin/firestore'));
+  } catch (e) {
+    throw Object.assign(new Error('Dimmispensa non riesce a caricare le sue librerie sul server (' + (e.message || e) + ').'), { code: 500 });
+  }
+}
 
 export const config = { maxDuration: 30 };
 
@@ -99,6 +110,7 @@ async function itemsOf(db, pantryId) {
 
 export default async function handler(req, res) {
   try {
+    await librerie();
     const db = setup();
 
     // assistente vocale di Satori: scadenze in sola lettura, con il codice creato in Impostazioni
