@@ -93,6 +93,7 @@ export default function ItemSheet({ item, isNew, onSave, onDelete, onEaten, onSh
       expiry: d.expiry || null,
       est: d.expiry ? !!d.est : false,
       macro: d.macro || null,
+      ...(d.iconSet ? { iconSet: true } : {}),
     });
   };
 
@@ -118,7 +119,7 @@ export default function ItemSheet({ item, isNew, onSave, onDelete, onEaten, onSh
               className={k === d.icon ? 'on' : ''}
               aria-label={'Icona ' + ((ICON_WORDS[k] || k).split(' ')[0])}
               onClick={() => {
-                up({ icon: k });
+                up({ icon: k, iconSet: true });
                 close();
               }}
             >

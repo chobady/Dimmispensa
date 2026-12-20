@@ -2,7 +2,8 @@
 // - Senza configurazione Firebase: i dati restano nel telefono (localStorage).
 // - Con Firebase: login + dispensa condivisa in tempo reale su Firestore.
 import { firebaseConfig } from '../firebase-config.js';
-import { fixedFood } from '../catalog.js';
+import { refreshedItem } from '../catalog.js';
+import { ICONS } from '../icons-data.js';
 import { tableNutr } from './items.js';
 import { setShelf, shelfLearn } from './shelf.js';
 
@@ -67,11 +68,10 @@ function repairFoods(items, update) {
   for (const it of items || []) {
     if (repaired.has(it.id)) continue;
     repaired.add(it.id);
-    const f = fixedFood(it);
-    if (!f) continue;
-    const patch = { food: f.key, icon: f.icon, cat: f.cat };
-    if (it.nutrSrc === 'tabella') {
-      const n = tableNutr(f.key);
+    const patch = refreshedItem(it, (k) => !!ICONS[k]);
+    if (!patch) continue;
+    if (patch.food && it.nutrSrc === 'tabella') {
+      const n = tableNutr(patch.food);
       Object.assign(patch, n ? { nutr: n } : { nutr: null, nutrSrc: null });
     }
     update(it.id, patch);

@@ -419,7 +419,7 @@ export function matchFood(text) {
   // "farina di mandorle" è farina (di un tipo), non mandorle
   if (FARINA_HEAD.test(t) && BY_KEY.farina) return BY_KEY.farina;
   // "Salsa coreana ai granchi", "Sugo al tonno": è un sugo, non granchio o tonno
-  if (best && /^\s*(salsa|salse|sugo|sughetto|condimento|crema spalmabile)\b/.test(t) && !['pesto', 'sugo', 'maionese', 'ketchup', 'senape', 'soia', 'passata', 'pelati', 'salsaasia'].includes(best.key)) return BY_KEY.sugo || best;
+  if (best && /^\s*(salsa|salse|sugo|sughetto|condimento|crema spalmabile)\b/.test(t) && !['pesto', 'sugo', 'maionese', 'ketchup', 'senape', 'soia', 'passata', 'pelati', 'salsaasia', 'cremanocciola'].includes(best.key)) return BY_KEY.sugo || best;
   if (!best) return null;
   // parte o derivato nominato prima del cibo intero
   let head = null;
@@ -447,6 +447,40 @@ export function derivedFood(name) {
 }
 
 // Cibo da correggere: assegnato in automatico (era quello che avrebbe dato il nome) ma il nome indica un derivato
+// Icona e tipo aggiornati all'apertura dell'app, per i cibi che non hai sistemato a mano:
+// - cibo che prima non riconoscevo ("Altro") e ora sì (es. le crocchette dopo il pack per il cane);
+// - tipo assegnato in automatico ma sbagliato (vedi fixedFood);
+// - icona rimasta quella generica del pacco, oppure un'icona che non esiste più.
+export function refreshedItem(item, iconExists = () => true) {
+  if (!item || !item.name) return null;
+  const patch = {};
+  let food = BY_KEY[item.food];
+  const unknown = !food || item.food === 'altro';
+  if (unknown) {
+    const m = matchFood(item.name) || (item.brand ? matchFood(item.brand) : null);
+    if (m) {
+      food = m;
+      patch.food = m.key;
+      if (!item.catSet) patch.cat = m.cat;
+    }
+  } else {
+    let f = fixedFood(item);
+    // nome che ora riconosco meglio (es. "Pizzoccheri" era finito tra la pasta): cambio solo se il tipo di prima
+    // non compare per niente nel nome
+    if (!f) {
+      const t = ' ' + norm(item.name) + ' ';
+      const now = matchFood(item.name);
+      if (now && now.key !== item.food && !food.kws.some((kw) => t.includes(' ' + kw + ' ') || (kw.length >= 4 && t.includes(' ' + stem(kw))))) f = now;
+    }
+    if (f) {
+      food = f;
+      Object.assign(patch, { food: f.key, cat: f.cat });
+    }
+  }
+  if (food && !item.iconSet && item.icon !== food.icon && (patch.food || !item.icon || item.icon === OTHER.icon || !iconExists(item.icon))) patch.icon = food.icon;
+  return Object.keys(patch).length ? patch : null;
+}
+
 export function fixedFood(item) {
   if (!item || !item.name || !item.food) return null;
   const t = ' ' + norm(item.name) + ' ';
