@@ -9,6 +9,8 @@ import * as webpush from 'web-push';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { ICONS } from '../src/icons-data.js';
+import { BY_KEY } from '../src/catalog.js';
 
 export const config = { maxDuration: 30 };
 
@@ -112,7 +114,11 @@ export default async function handler(req, res) {
       const today = romeISO();
       const items = (await itemsOf(db, user.pantryId))
         .filter((it) => it.expiry && !(Number(it.qty) <= 0))
-        .map((it) => ({ name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry) }))
+        .map((it) => {
+          // l'icona pixel di Dimmispensa (la stessa dell'app), per la home di Satori
+          const icon = it.icon || BY_KEY[it.food]?.icon || '1f4e6';
+          return { name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry), icon, img: req.query.icone ? ICONS[icon] || ICONS['1f4e6'] : undefined };
+        })
         .filter((it) => it.days <= 7 && it.days >= -7)
         .sort((a, b) => a.days - b.days);
       return res.status(200).json({ today, items });
