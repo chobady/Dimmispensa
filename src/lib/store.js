@@ -272,7 +272,7 @@ const cloud = {
     const uid = state.user?.uid;
     if (uid) await F.setDoc(F.doc(db, 'users', uid), { notifyDays: days }, { merge: true });
   },
-  // Codice per l'assistente vocale di Satori: legge solo le scadenze (api/notify?satori=1)
+  // Codice per Satori: legge le scadenze e segna un cibo come finito (api/notify?satori=1)
   async satoriKey(nuovo) {
     const { db, F } = fb;
     const uid = state.user?.uid;

@@ -105,7 +105,34 @@ async function sendTo(db, uid, user, payload) {
 async function itemsOf(db, pantryId) {
   if (!pantryId) return [];
   const snap = await db.collection(`pantries/${pantryId}/items`).get();
-  return snap.docs.map((d) => d.data());
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+}
+
+// Stessa chiave di finishedKey in src/lib/store.js ("finiti di recente")
+const finishedKey = (it) => (it.food && it.food !== 'altro' ? it.food : 'n_' + String(it.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40));
+
+// Dalla home di Satori: { azione: 'finito' | 'uno', id }. Tocca solo quel cibo, nella dispensa di chi ha il codice.
+export async function satoriAzione(db, pantryId, { azione, id }) {
+  if (!pantryId) return { code: 400, body: { error: 'Non hai una dispensa.' } };
+  if (typeof id !== 'string' || !id || id.includes('/') || !['finito', 'uno'].includes(azione)) return { code: 400, body: { error: 'Richiesta non valida.' } };
+  const { FieldPath } = await import('firebase-admin/firestore');
+  const pantry = db.doc(`pantries/${pantryId}`);
+  const ref = db.doc(`pantries/${pantryId}/items/${id}`);
+  return db.runTransaction(async (t) => {
+    const snap = await t.get(ref);
+    if (!snap.exists) return { code: 404, body: { error: 'Non c’è più in Dimmispensa.' } };
+    const it = snap.data();
+    const qty = Number(it.qty) || 0;
+    if (azione === 'uno' && it.unit === 'pz' && qty > 1) {
+      t.update(ref, { qty: qty - 1 });
+      return { code: 200, body: { ok: true, text: `${it.name}: ne restano ${qty - 1}.` } };
+    }
+    const fin = { name: it.name, food: it.food || 'altro', at: Date.now() };
+    for (const k of ['icon', 'unit', 'cat']) if (it[k] !== undefined) fin[k] = it[k];
+    t.update(pantry, new FieldPath('finished', finishedKey(it)), fin);
+    t.delete(ref);
+    return { code: 200, body: { ok: true, text: `${it.name}: finito!` } };
+  });
 }
 
 export default async function handler(req, res) {
@@ -113,7 +140,7 @@ export default async function handler(req, res) {
     await librerie();
     const db = setup();
 
-    // assistente vocale di Satori: scadenze in sola lettura, con il codice creato in Impostazioni
+    // Satori: scadenze (GET) e «finito» / «uno in meno» (POST), con il codice creato in Impostazioni
     if (req.query?.satori) {
       res.setHeader('cache-control', 'no-store');
       const key = String(req.headers['x-satori-key'] || '').trim();
@@ -121,6 +148,10 @@ export default async function handler(req, res) {
       const found = await db.collection('users').where('satoriKey', '==', key).limit(1).get();
       if (found.empty) return res.status(401).json({ error: 'Codice di Dimmispensa sbagliato.' });
       const user = found.docs[0].data();
+      if (req.method === 'POST') {
+        const r = await satoriAzione(db, user.pantryId, req.body || {});
+        return res.status(r.code).json(r.body);
+      }
       const today = romeISO();
       // icone pixel (api/_icone.js, generato con: node tools/icone-api.mjs); se mancano, la risposta va lo stesso
       let ic = null;
@@ -130,7 +161,7 @@ export default async function handler(req, res) {
         .map((it) => {
           // l'icona pixel di Dimmispensa (la stessa dell'app), per la home di Satori
           const icon = it.icon || ic?.CIBI?.[it.food] || '1f4e6';
-          return { name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry), icon, img: ic ? ic.ICONS[icon] || ic.ICONS['1f4e6'] : undefined };
+          return { id: it.id, qty: Number(it.qty) || 0, unit: it.unit || '', name: it.name, loc: it.loc || '', days: daysBetween(today, it.expiry), icon, img: ic ? ic.ICONS[icon] || ic.ICONS['1f4e6'] : undefined };
         })
         .filter((it) => it.days <= 7 && it.days >= -7)
         .sort((a, b) => a.days - b.days);

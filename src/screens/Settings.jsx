@@ -298,7 +298,7 @@ export default function Settings() {
   );
 }
 
-// Codice per Satori: l'assistente vocale può chiedere "cosa scade?" (solo lettura delle scadenze)
+// Codice per Satori: l'assistente vocale può chiedere "cosa scade?" e segnare un cibo come finito
 function SatoriBox() {
   const { toast } = useApp();
   const [key, setKey] = useState(null);
@@ -322,7 +322,7 @@ function SatoriBox() {
   return (
     <div className="notify-box">
       <b>Assistente vocale Satori</b>
-      <p className="small">Con questo codice puoi chiedere a Satori «cosa scade in frigo?». Satori legge solo le scadenze, non può cambiare niente.</p>
+      <p className="small">Con questo codice Satori legge le scadenze («cosa scade in frigo?») e, dalla sua home, può segnare un cibo come finito. Non può fare altro.</p>
       {key === null ? null : key ? (
         <>
           {show && <p className="small" style={{ userSelect: 'all', wordBreak: 'break-all' }}><b>{key}</b></p>}
