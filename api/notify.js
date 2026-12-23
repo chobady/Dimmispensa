@@ -111,6 +111,12 @@ async function itemsOf(db, pantryId) {
 // Stessa chiave di finishedKey in src/lib/store.js ("finiti di recente")
 const finishedKey = (it) => (it.food && it.food !== 'altro' ? it.food : 'n_' + String(it.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40));
 
+export async function eMembro(db, pantryId, uid) {
+  if (typeof pantryId !== 'string' || !pantryId || pantryId.includes('/')) return false;
+  const p = await db.doc(`pantries/${pantryId}`).get();
+  return p.exists && (p.data().members || []).includes(uid);
+}
+
 // Dalla home di Satori: { azione: 'finito' | 'uno', id }. Tocca solo quel cibo, nella dispensa di chi ha il codice.
 export async function satoriAzione(db, pantryId, { azione, id }) {
   if (!pantryId) return { code: 400, body: { error: 'Non hai una dispensa.' } };
@@ -148,6 +154,8 @@ export default async function handler(req, res) {
       const found = await db.collection('users').where('satoriKey', '==', key).limit(1).get();
       if (found.empty) return res.status(401).json({ error: 'Codice di Dimmispensa sbagliato.' });
       const user = found.docs[0].data();
+      // il server scavalca le regole di Firestore: controllo qui che faccia davvero parte di quella dispensa
+      if (!(await eMembro(db, user.pantryId, found.docs[0].id))) return res.status(403).json({ error: 'Non fai parte di questa dispensa.' });
       if (req.method === 'POST') {
         const r = await satoriAzione(db, user.pantryId, req.body || {});
         return res.status(r.code).json(r.body);
@@ -181,6 +189,7 @@ export default async function handler(req, res) {
       const snap = await db.doc(`users/${uid}`).get();
       const user = snap.data() || {};
       if (!Object.keys(user.push || {}).length) return res.status(400).json({ error: 'Le notifiche non sono attive su nessun dispositivo.' });
+      if (!(await eMembro(db, user.pantryId, uid))) return res.status(403).json({ error: 'Non fai parte di questa dispensa.' });
       const msg = buildMessage(await itemsOf(db, user.pantryId), user.notifyDays || 2) || { title: 'Dimmispensa', body: 'Le notifiche funzionano! Niente in scadenza per ora.', url: '/#scadenze' };
       const r = await sendTo(db, uid, user, { ...msg, title: '🔔 ' + msg.title, tag: 'prova' });
       return res.status(200).json(r);
@@ -196,6 +205,7 @@ export default async function handler(req, res) {
     for (const doc of users.docs) {
       const user = doc.data();
       if (!user.push || !Object.keys(user.push).length || !user.pantryId) continue;
+      if (!(await eMembro(db, user.pantryId, doc.id))) continue;
       if (!cache.has(user.pantryId)) cache.set(user.pantryId, await itemsOf(db, user.pantryId));
       const msg = buildMessage(cache.get(user.pantryId), user.notifyDays || 2);
       if (!msg) continue;
