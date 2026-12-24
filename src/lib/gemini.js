@@ -239,6 +239,17 @@ ${RULES}`;
   return toDrafts(parseJSON(await generate(key, [{ text: prompt }, { inline_data: { mime_type: mime, data: base64 } }])));
 }
 
+// Lista della spesa da un'immagine (screenshot di note, messaggi, foto di un foglio scritto a mano)
+export async function shopListFromImage(key, base64, mime) {
+  const prompt = `Questa immagine contiene una lista della spesa: uno screenshot (note, promemoria, chat) oppure la foto di un foglio scritto a mano.
+Leggi tutte le cose da comprare, una per voce, in italiano, così come sono scritte (correggi solo errori evidenti di lettura).
+Se c'è una quantità scrivila prima del nome (es. "2 latte", "500 g macinato", "6 uova").
+Salta titoli, date, orari, nomi di chi scrive, e le voci già spuntate o barrate.
+Rispondi solo con JSON: {"voci": ["...", "..."]}. Se non vedi una lista della spesa: {"voci": []}.`;
+  const j = parseJSON(await generate(key, [{ text: prompt }, { inline_data: { mime_type: mime, data: base64 } }]));
+  return (Array.isArray(j?.voci) ? j.voci : Array.isArray(j) ? j : []).map((x) => String(x).trim()).filter(Boolean);
+}
+
 // Usato dal tasto "Prova la chiave" nelle Opzioni
 export async function testKey(key) {
   const text = await generate(key, [{ text: `Oggi è ${todayISO()}. Testo dell'utente: "una mela".\n${RULES}` }]);

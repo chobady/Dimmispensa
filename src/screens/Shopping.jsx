@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { fileToJpegBase64, shopListFromImage } from '../lib/gemini.js';
 import { BY_KEY, CATEGORIES, matchFood } from '../catalog.js';
 import { actions, finishedKey } from '../lib/store.js';
 import { makeDraft, newId, qtyLabel } from '../lib/items.js';
@@ -90,6 +91,59 @@ export default function Shopping() {
     }
     actions.shopSetMany(fresh.map((it) => [it.id, it]));
     play('add');
+  };
+
+  // lista da immagine: screenshot incollato nel campo o scelto dalla galleria, letto da Gemini
+  const [reading, setReading] = useState(false);
+  const imgRef = useRef(null);
+  const fromImage = async (file) => {
+    if (!file) return;
+    const key = state.pantry?.geminiKey;
+    if (!key) {
+      play('error');
+      toast('Per leggere le immagini serve la chiave Gemini: mettila in Impostazioni.');
+      return;
+    }
+    setReading(true);
+    try {
+      const img = await fileToJpegBase64(file);
+      const lines = await shopListFromImage(key, img.base64, img.mime);
+      const items = lines.flatMap((l) => shopItemsFromText(l, me));
+      if (!items.length) {
+        play('error');
+        toast("Nell'immagine non ho trovato una lista della spesa.");
+      } else {
+        const fresh = items.filter((it) => !inListKeys.has(keyOf(it)));
+        add(items);
+        if (fresh.length) toast(`Dall'immagine: ${fresh.length} ${fresh.length === 1 ? 'cosa aggiunta' : 'cose aggiunte'} alla lista.`);
+      }
+    } catch (err) {
+      play('error');
+      toast("Non sono riuscito a leggere l'immagine. Riprova.");
+      console.error(err);
+    } finally {
+      setReading(false);
+    }
+  };
+  // tasto "Incolla": legge l'immagine dagli appunti (su iPhone Safari chiede di toccare "Incolla")
+  const pasteImage = async () => {
+    try {
+      const clip = await navigator.clipboard.read();
+      for (const it of clip) {
+        const type = it.types.find((t) => t.startsWith('image/'));
+        if (type) return fromImage(new File([await it.getType(type)], 'lista.' + type.split('/')[1], { type }));
+      }
+      play('error');
+      toast('Negli appunti non c\'è un\'immagine: copia prima lo screenshot.');
+    } catch {
+      toast('Non riesco a leggere gli appunti: usa "Da immagine" e scegli lo screenshot.');
+    }
+  };
+  const onPaste = (e) => {
+    const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+    if (!file) return;
+    e.preventDefault();
+    fromImage(file);
   };
 
   const submit = (e) => {
@@ -201,9 +255,20 @@ export default function Shopping() {
       <Talk text={say} mood={mood} />
 
       <form className="row" onSubmit={submit}>
-        <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="es. 2 latte, pane, 500 g macinato" aria-label="Cosa ti serve" enterKeyHint="done" />
-        <Btn type="submit" color="green" icon="2795" sound={null} disabled={!text.trim()}>Aggiungi</Btn>
+        <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} onPaste={onPaste} placeholder={reading ? 'Leggo la lista…' : 'es. 2 latte, pane, 500 g macinato'} aria-label="Cosa ti serve" enterKeyHint="done" disabled={reading} />
+        <Btn type="submit" color="green" icon="2795" sound={null} disabled={!text.trim() || reading}>Aggiungi</Btn>
       </form>
+      <div className="shop-img row">
+        <button type="button" className="btn sm" onClick={() => imgRef.current?.click()} disabled={reading}>
+          <Icon id="1f4f7" size={18} className="inline" /> {reading ? 'Leggo la lista…' : 'Da immagine'}
+        </button>
+        {navigator.clipboard?.read && (
+          <button type="button" className="btn sm" onClick={pasteImage} disabled={reading}>
+            <Icon id="1f4dd" size={18} className="inline" /> Incolla screenshot
+          </button>
+        )}
+        <input ref={imgRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; fromImage(f); }} />
+      </div>
 
       {groups.map((g) => (
         <section key={g.id}>
